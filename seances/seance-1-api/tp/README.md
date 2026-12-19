@@ -381,6 +381,8 @@ def health():
 **Vérifiez** que toutes vos routes fonctionnent encore et que `/docs` les regroupe désormais sous
 le tag `items`.
 
+<img width="435" height="500" alt="image" src="https://github.com/user-attachments/assets/6f46c5e3-eca9-4722-b520-129334914bbc" />
+
 ---
 
 ## Étape 6 — Faire produire une ressource par Copilot (20 min)
