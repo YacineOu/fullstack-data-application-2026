@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
 if TYPE_CHECKING:
+    from app.models.avis import Avis
     from app.models.item import Item
     from app.models.reservation import Reservation
 
@@ -24,3 +25,4 @@ class User(Base):
 
     items: Mapped[list["Item"]] = relationship(back_populates="owner")
     reservations: Mapped[list["Reservation"]] = relationship(back_populates="borrower")
+    avis: Mapped[list["Avis"]] = relationship(back_populates="auteur")
