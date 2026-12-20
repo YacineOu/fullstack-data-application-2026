@@ -47,3 +47,11 @@ def update_reservation(
 ) -> Reservation:
     # Seule transition possible : statut -> "annulee" (le schéma refuse toute autre valeur).
     return service.annuler(reservation_id, current_user_id=current_user.id)
+
+
+@router.post("/{reservation_id}/cloturer", response_model=ReservationRead)
+def cloturer_reservation(
+    reservation_id: ReservationId, current_user: CurrentUser, service: ReservationServiceDep
+) -> Reservation:
+    # Feature avis : seul le propriétaire du matériel clôture, et seulement un prêt actif.
+    return service.cloturer(reservation_id, current_user_id=current_user.id)

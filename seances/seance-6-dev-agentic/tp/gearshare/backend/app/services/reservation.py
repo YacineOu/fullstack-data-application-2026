@@ -54,3 +54,14 @@ class ReservationService:
         reservation.statut = "annulee"
         self.reservations.save(reservation)
         return reservation
+
+    def cloturer(self, reservation_id: int, *, current_user_id: int) -> Reservation:
+        """Feature avis, étape 1 : le prêteur déclare le prêt terminé."""
+        reservation = self.obtenir(reservation_id)  # 404 avant 403
+        if reservation.item.owner_id != current_user_id:
+            raise AccesRefuse("Seul le propriétaire du matériel peut clôturer ce prêt")
+        if reservation.statut != "active":
+            raise ConflitMetier(f"La réservation {reservation_id} n'est pas active ({reservation.statut})")
+        reservation.statut = "terminee"
+        self.reservations.save(reservation)
+        return reservation

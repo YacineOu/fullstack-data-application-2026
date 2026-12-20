@@ -42,3 +42,13 @@ def test_annuler_la_reservation_d_un_autre_leve_acces_refuse(
 ) -> None:
     with pytest.raises(AccesRefuse):
         reservation_service.annuler(reservation_bob.id, current_user_id=carol.id)
+
+
+def test_cloturer_la_reservation_d_un_autre_leve_acces_refuse(
+    reservation_service: ReservationService, reservation_bob: Reservation, bob: User
+) -> None:
+    # Feature avis, étape 1 : même l'emprunteur ne peut pas clôturer, seul le propriétaire.
+    with pytest.raises(AccesRefuse):
+        reservation_service.cloturer(reservation_bob.id, current_user_id=bob.id)
+
+    assert reservation_bob.statut == "active"

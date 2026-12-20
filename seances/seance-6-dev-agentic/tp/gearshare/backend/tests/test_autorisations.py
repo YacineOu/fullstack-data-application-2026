@@ -10,7 +10,9 @@ autre utilisateur.
 | POST /reservations                  | Authentifié, sauf le propriétaire de l'item (ajouté) |
 | GET /reservations, /reservations/id | Authentifié                                        |
 | PATCH /reservations/{id} (annuler)  | L'emprunteur ou le propriétaire de l'item          |
+| POST /reservations/{id}/cloturer    | Le propriétaire de l'item, réservation active     |
 """
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -199,3 +201,48 @@ def test_annuler_par_un_autre_utilisateur_403(
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Vous ne pouvez pas annuler cette réservation"
+
+
+# --- Feature avis, étape 1 : POST /reservations/{id}/cloturer ------------------------------------
+
+
+def test_ac_01_1_cloturer_reservation_active(
+    client_alice: TestClient, reservation_bob: Reservation
+) -> None:
+    response = client_alice.post(f"/reservations/{reservation_bob.id}/cloturer")
+
+    assert response.status_code == 200
+    assert response.json()["statut"] == "terminee"
+
+
+def test_ac_01_2_cloturer_anonyme_refuse(
+    client: TestClient, client_alice: TestClient, reservation_bob: Reservation
+) -> None:
+    assert client.post(f"/reservations/{reservation_bob.id}/cloturer").status_code == 401
+
+    assert client_alice.get(f"/reservations/{reservation_bob.id}").json()["statut"] == "active"
+
+
+def test_ac_01_3_cloturer_autre_utilisateur_refuse(
+    client_bob: TestClient, client_carol: TestClient, reservation_bob: Reservation
+) -> None:
+    # Ni l'emprunteur (Bob) ni un tiers (Carol) : seul le propriétaire du matériel clôture.
+    for autre in (client_bob, client_carol):
+        assert autre.post(f"/reservations/{reservation_bob.id}/cloturer").status_code == 403
+
+    assert client_bob.get(f"/reservations/{reservation_bob.id}").json()["statut"] == "active"
+
+
+def test_ac_01_4_cloturer_reservation_introuvable(client_alice: TestClient) -> None:
+    assert client_alice.post("/reservations/999999/cloturer").status_code == 404
+
+
+@pytest.mark.parametrize("statut", ["terminee", "annulee"])
+def test_ac_01_5_cloturer_reservation_non_active_refuse(
+    client_alice: TestClient, reservation_bob: Reservation, db: Session, statut: str
+) -> None:
+    reservation_bob.statut = statut
+    db.flush()
+
+    assert client_alice.post(f"/reservations/{reservation_bob.id}/cloturer").status_code == 409
+    assert client_alice.get(f"/reservations/{reservation_bob.id}").json()["statut"] == statut
