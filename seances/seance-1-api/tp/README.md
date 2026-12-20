@@ -284,6 +284,11 @@ Complétez le CRUD. Contraintes précises :
 
 <img width="807" height="132" alt="image" src="https://github.com/user-attachments/assets/fda43b4c-4921-44b3-b81d-8dd601f3529e" />
 
+Cas d'erreur vérifié : `GET /items/999 → 404` : 
+
+<img width="432" height="195" alt="image" src="https://github.com/user-attachments/assets/6c4eebae-3450-464a-8ba1-5be732d39972" />
+
+
 Quelques indices :
 
 ```python
@@ -502,6 +507,11 @@ documentation OpenAPI. **Corrigez-le.**
 `http://localhost:8000/reservations?limit=500` :
 
 <img width="1040" height="42" alt="image" src="https://github.com/user-attachments/assets/af30b335-c70f-43dd-a6ab-5534cecfdfdd" />
+
+`POST /reservations/999/annuler → 404` : 
+
+<img width="488" height="232" alt="image" src="https://github.com/user-attachments/assets/5544d565-ea76-4933-bf78-15ad5de3d3d6" />
+
 
 ---
 
