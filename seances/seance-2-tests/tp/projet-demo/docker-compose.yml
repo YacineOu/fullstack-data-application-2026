@@ -1,3 +1,5 @@
+name: gearshare-seance2
+
 services:
   api:
     build: .
@@ -5,4 +7,6 @@ services:
       - "8000:8000"
     volumes:
       - ./app:/code/app
+      - ./tests:/code/tests
+      - ./pytest.ini:/code/pytest.ini
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
