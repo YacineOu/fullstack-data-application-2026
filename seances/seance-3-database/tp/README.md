@@ -322,37 +322,53 @@ Tout le TP est dans [`tp-db/`](./tp-db/) (voir son [README](./tp-db/README.md) p
 
 ### Étape 0 — PostgreSQL dans Docker
 
-<!-- capture étape 0 : docker compose ps (healthy) + version + \dt -->
+<img width="1090" height="230" alt="image" src="https://github.com/user-attachments/assets/80f58212-3d10-45f5-b3fa-7d7e723af184" />
 
 ### Étape 1 — Le schéma
 
-<!-- capture étape 1 : \dt + \d items + \d reservations -->
+<img width="390" height="144" alt="image" src="https://github.com/user-attachments/assets/7523ad23-146a-489a-8c41-0074c6921d7a" />
+
+<img width="1073" height="369" alt="image" src="https://github.com/user-attachments/assets/b4e04f24-665b-430b-867d-1fb31cdf1053" />
+
+<img width="1094" height="377" alt="image" src="https://github.com/user-attachments/assets/81441f6b-d76e-4813-8a6e-9139b7a06aed" />
 
 ### Étape 2 — Casser la base
 
 Messages et analyse en commentaire dans [`sql/etape2-casser.sql`](./tp-db/sql/etape2-casser.sql) ;
 décision « supprimer un compte » dans [`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
 
-<!-- capture étape 2 : les 5 erreurs + suppression de Bob -->
+<img width="918" height="301" alt="image" src="https://github.com/user-attachments/assets/78bad68b-139c-4def-9b2c-8f0d8979a23e" />
+
+<img width="1082" height="356" alt="image" src="https://github.com/user-attachments/assets/5d9a6d3f-8aed-471f-9b79-72f02f7ebbfd" />
+
+<img width="570" height="235" alt="image" src="https://github.com/user-attachments/assets/7f81cba1-e6df-4d41-8bff-94383ce450cc" />
 
 ### Étape 3 — Les requêtes
 
 Requêtes et résultats : [`sql/requetes.sql`](./tp-db/sql/requetes.sql). Piège de la requête 2 :
 `ILIKE '%velo%'` ne trouve pas « Vélo » (ILIKE ignore la casse, pas les accents).
 
-<!-- capture étape 3 : résultats des requêtes -->
+<img width="260" height="130" alt="image" src="https://github.com/user-attachments/assets/09c9d056-4467-404a-baff-3fc99cb1715b" />
+
+<img width="431" height="230" alt="image" src="https://github.com/user-attachments/assets/f392f748-6fa0-46e0-9a61-faaa1e0c58ba" />
 
 ### Étape 4 — Transactions
 
 Analyse : [README de tp-db](./tp-db/README.md#étape-4--ce-que-les-transactions-mont-montré).
 
-<!-- capture étape 4 : sessions A et B + atomicité -->
+<img width="1614" height="862" alt="image" src="https://github.com/user-attachments/assets/e99d2aa3-2a96-43f3-83d3-1c5984f42cbe" />
+
+<img width="1084" height="488" alt="image" src="https://github.com/user-attachments/assets/0f2450e5-47a7-4770-b33a-d1f4bc16ca31" />
 
 ### Étape 5 — Index
 
 Mesures et explications : [`MESURES.md`](./tp-db/MESURES.md).
 
-<!-- capture étape 5 : 5-A, 5-B, 5-C -->
+<img width="1097" height="386" alt="image" src="https://github.com/user-attachments/assets/74929128-b270-4f7a-ad0b-2677c36782c7" />
+
+<img width="930" height="188" alt="image" src="https://github.com/user-attachments/assets/10064c02-be7b-4078-85de-5253c7e07193" />
+
+<img width="1093" height="403" alt="image" src="https://github.com/user-attachments/assets/e1a971c7-b271-4bd3-b0d2-531650e44948" />
 
 ### Étape 6 — Schéma v2 et review
 
@@ -360,5 +376,8 @@ Schéma : [`03-schema-v2.sql`](./tp-db/sql/init/03-schema-v2.sql) ; preuves :
 [`tests-contraintes.sql`](./tp-db/sql/tests-contraintes.sql) ; review :
 [`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
 
-<!-- capture étape 6 : tests des contraintes -->
+<img width="1092" height="475" alt="image" src="https://github.com/user-attachments/assets/0f60e866-e8bd-47a4-a22e-2db950499367" />
+
+<img width="825" height="95" alt="image" src="https://github.com/user-attachments/assets/d727d803-d770-42ca-b3e3-1536aefb7ea6" />
+
 
