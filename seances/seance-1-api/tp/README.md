@@ -420,11 +420,20 @@ Stockage : dictionnaire en mémoire dans le router (comme `items`)
 Notez la validation croisée « `date_fin > date_debut` » : elle ne s'exprime pas avec un simple
 `Field`. C'est un point intéressant à confier à l'agent — regardez comment il s'en sort.
 
+
+<img width="596" height="554" alt="image" src="https://github.com/user-attachments/assets/8da0c9b8-9b6c-4e2f-8b9d-ea96142bc04d" />
+
+
 ### 6.2. Demandez la génération
 
 Ouvrez le **chat Copilot en mode Plan**, joignez `SPEC-reservations.md` au contexte ainsi que
 `app/routers/items.py` (pour qu'il calque le style), et demandez le plan. **Lisez le plan avant
 d'accepter.** Puis faites générer le code.
+
+<img width="850" height="748" alt="image" src="https://github.com/user-attachments/assets/d7714bfc-453e-4893-a681-46611b9ffd0f" />
+
+<img width="656" height="306" alt="image" src="https://github.com/user-attachments/assets/f4ad30b7-bae9-47fc-8103-9845fee87cbf" />
+
 
 ### 6.3. Reviewez
 
@@ -464,6 +473,35 @@ Une `ValueError` levée dans un validateur Pydantic est transformée par FastAPI
 Si votre agent a écrit un `if` dans le router avec un `HTTPException(400)`, ce n'est pas faux
 fonctionnellement, mais ce n'est pas la spec — et la contrainte n'apparaît pas dans la
 documentation OpenAPI. **Corrigez-le.**
+
+`POST /reservations` : 
+
+<img width="398" height="202" alt="image" src="https://github.com/user-attachments/assets/65140326-0639-47a6-8877-f696ace52c4b" />
+
+`GET /reservations` : 
+
+<img width="435" height="305" alt="image" src="https://github.com/user-attachments/assets/25bae9bc-3860-46f0-a35e-91d0b6d3e9f1" />
+
+`GET /reservations/{reservation_id}` : 
+
+<img width="508" height="224" alt="image" src="https://github.com/user-attachments/assets/b972d186-55ee-4eee-9966-9f3fa5a00102" />
+
+`POST /reservations/{reservation_id}/annuler` :
+
+<img width="383" height="249" alt="image" src="https://github.com/user-attachments/assets/33409ea0-2d9c-46d8-9441-f5de077f1a69" />
+
+`POST /reservations` :
+
+<img width="758" height="423" alt="image" src="https://github.com/user-attachments/assets/01509691-247d-4afb-8e2d-0b03e70806d1" />
+
+`POST /reservations/{reservation_id}/annuler` :
+
+<img width="542" height="212" alt="image" src="https://github.com/user-attachments/assets/fbe7bad3-e98e-482f-a21b-cf33a9912f87" />
+
+
+`http://localhost:8000/reservations?limit=500` :
+
+<img width="1040" height="42" alt="image" src="https://github.com/user-attachments/assets/af30b335-c70f-43dd-a6ab-5534cecfdfdd" />
 
 ---
 
