@@ -48,7 +48,8 @@ copiée ici, avec sa suite de tests dans `tests/`.
 
 Résultat dans le conteneur (tests + couverture) :
 
-<!-- capture : sortie de pytest avec la couverture -->
+<img width="1712" height="804" alt="image" src="https://github.com/user-attachments/assets/17ce8d7b-6107-49a9-b57c-8483167e7ad9" />
+
 
 ### Étape 6 — Couverture
 
@@ -61,4 +62,5 @@ Détail des 5 mutations et de ce qu'elles m'ont appris : [`MUTATIONS.md`](./proj
 
 Exemple : suppression du contrôle `409` dans l'annulation → la suite devient rouge :
 
-<!-- capture : sortie de pytest rouge (mutation M1) -->
+<img width="1061" height="100" alt="image" src="https://github.com/user-attachments/assets/8db3d50e-5bfc-4d10-af95-adfdb08ac536" />
+
