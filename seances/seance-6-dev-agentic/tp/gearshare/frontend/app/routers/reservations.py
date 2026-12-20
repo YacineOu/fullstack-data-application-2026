@@ -2,13 +2,24 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
 from app.routers.items import render_detail
+from app.templating import templates
 
 router = APIRouter()
+
+
+@router.get("/mes-reservations", response_class=HTMLResponse)
+def mes_reservations_page(request: Request, token: Token) -> HTMLResponse:
+    # Sans cookie, l'appel part sans jeton : le backend répond 401 et le gestionnaire global
+    # renvoie vers la page de connexion (suivant=/mes-reservations).
+    reservations = api_client.mes_reservations(token)
+    return templates.TemplateResponse(
+        request, "reservations/list.html", {"reservations": reservations}
+    )
 
 
 @router.post("/items/{item_id}/reservations")
