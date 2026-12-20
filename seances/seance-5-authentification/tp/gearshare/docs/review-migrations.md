@@ -87,7 +87,8 @@ La 500 n'était pas le bon code : c'est au **service** de vérifier que le propr
 
 `ItemRead` contient désormais `owner: UserSummary` (`id` et `display_name` uniquement, jamais
 `email` ni `password_hash`). 20 utilisateurs et 20 items insérés en une commande
-(`INSERT ... SELECT ... FROM generate_series(1, 20)`), soit 22 items et 21 propriétaires distincts.
+(`INSERT ... SELECT ... FROM generate_series(1, 20)`) : 21 items en base, appartenant à
+21 propriétaires distincts (mesure faite dans Docker, script `_claude/tp4-2-etape5.bat`).
 
 | `GET /items?limit=50` | Requêtes `SELECT` |
 |---|---|
