@@ -1,0 +1,29 @@
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.core.exceptions import AccesRefuse, ConflitMetier, DomainError, RessourceIntrouvable
+from app.routers import items, reservations
+
+app = FastAPI(title="GearShare API", version="0.4.0")
+
+app.include_router(items.router)
+app.include_router(reservations.router)
+
+# Un seul endroit traduit les exceptions métier en codes HTTP : les codes sont cohérents dans
+# toute l'API par construction, et aucune route ne répète de try/except.
+STATUS_PAR_EXCEPTION: dict[type[DomainError], int] = {
+    RessourceIntrouvable: 404,
+    ConflitMetier: 409,
+    AccesRefuse: 403,
+}
+
+
+@app.exception_handler(DomainError)
+def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
+    status = STATUS_PAR_EXCEPTION.get(type(exc), 400)
+    return JSONResponse(status_code=status, content={"detail": exc.message})
+
+
+@app.get("/health", tags=["monitoring"])
+def health():
+    return {"status": "ok"}
