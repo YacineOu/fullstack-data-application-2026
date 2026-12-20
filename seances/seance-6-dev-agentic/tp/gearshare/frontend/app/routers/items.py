@@ -11,9 +11,15 @@ router = APIRouter()
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+def list_items_page(request: Request, q: str = "", disponible: bool = False) -> HTMLResponse:
+    # Feature recherche : un formulaire GET (lecture seule), le filtre est fait par l'API.
+    recherche = q.strip()
+    items = api_client.list_items(q=recherche or None, disponible=disponible)
+    return templates.TemplateResponse(
+        request,
+        "items/list.html",
+        {"items": items, "recherche": {"q": recherche, "disponible": disponible}},
+    )
 
 
 # Déclarée AVANT /items/{item_id} : sinon FastAPI lirait "new" comme un item_id (422).

@@ -77,8 +77,15 @@ class ApiClient:
 
     # --- items -------------------------------------------------------------
 
-    def list_items(self, limit: int = 100) -> list[dict[str, Any]]:
-        return self._send("GET", "/items", params={"limit": limit})
+    def list_items(
+        self, limit: int = 100, *, q: str | None = None, disponible: bool | None = None
+    ) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {"limit": limit}
+        if q:
+            params["q"] = q  # feature recherche : le filtre est fait par le backend
+        if disponible:
+            params["disponible"] = True
+        return self._send("GET", "/items", params=params)
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
