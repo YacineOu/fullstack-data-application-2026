@@ -35,3 +35,18 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: Literal["active", "annulee", "terminee"]
+
+
+class ItemResume(BaseModel):
+    """Le matériel d'une réservation, réduit à ce que l'historique affiche."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    titre: str
+
+
+class ReservationHistoriqueRead(ReservationRead):
+    """Feature historique : une réservation de l'emprunteur connecté, avec son matériel."""
+
+    item: ItemResume

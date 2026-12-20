@@ -1,7 +1,7 @@
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.reservation import Reservation
 
@@ -20,6 +20,16 @@ class ReservationRepository:
         if item_id is not None:
             stmt = stmt.where(Reservation.item_id == item_id)
         return list(self.db.scalars(stmt.offset(skip).limit(limit)))
+
+    def find_by_borrower(self, borrower_id: int) -> list[Reservation]:
+        """Toutes les réservations d'un emprunteur, de la plus récente à la plus ancienne."""
+        stmt = (
+            select(Reservation)
+            .where(Reservation.borrower_id == borrower_id)
+            .options(selectinload(Reservation.item))  # le titre du matériel, sans N+1
+            .order_by(Reservation.date_debut.desc(), Reservation.id.desc())
+        )
+        return list(self.db.scalars(stmt))
 
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:
         # Deux créneaux [d1, f1) et [d2, f2) ne se chevauchent PAS si l'un finit avant que

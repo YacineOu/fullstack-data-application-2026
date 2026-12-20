@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import CurrentUser, get_current_user, get_reservation_service
 from app.models.reservation import Reservation
-from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.schemas.reservation import (
+    ReservationCreate,
+    ReservationHistoriqueRead,
+    ReservationRead,
+    ReservationUpdate,
+)
 from app.services.reservation import ReservationService
 
 # Toutes les routes /reservations exigent un utilisateur authentifié.
@@ -31,6 +36,13 @@ def list_reservations(
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[Reservation]:
     return service.lister(item_id=item_id, skip=skip, limit=limit)
+
+
+# Déclarée AVANT /{reservation_id} : sinon "moi" serait lu comme un identifiant (422).
+@router.get("/moi", response_model=list[ReservationHistoriqueRead])
+def mes_reservations(current_user: CurrentUser, service: ReservationServiceDep) -> list[Reservation]:
+    # Feature historique : l'emprunteur vient du jeton, jamais d'un paramètre de la requête.
+    return service.historique(borrower_id=current_user.id)
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)

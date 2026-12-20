@@ -15,6 +15,10 @@ class ReservationService:
     def lister(self, *, item_id: int | None, skip: int, limit: int) -> list[Reservation]:
         return self.reservations.find_all(item_id=item_id, skip=skip, limit=limit)
 
+    def historique(self, *, borrower_id: int) -> list[Reservation]:
+        """Feature historique : uniquement les réservations de l'utilisateur du jeton."""
+        return self.reservations.find_by_borrower(borrower_id)
+
     def obtenir(self, reservation_id: int) -> Reservation:
         reservation = self.reservations.get(reservation_id)
         if reservation is None:
