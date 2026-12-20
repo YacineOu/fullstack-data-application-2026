@@ -30,12 +30,3 @@ Chaque ligne a été vérifiée en lisant le DDL **et** en exécutant `sql/tests
 | Des index existent sur les clés étrangères | **KO en v1 → corrigé en v2** | PostgreSQL n'indexe pas les FK automatiquement. Ajout de `items_owner_id_idx`, `reservations_item_id_idx`, `reservations_borrower_id_idx`, `item_tags_tag_id_idx`. `avis.reservation_id` est couvert par l'index de son `UNIQUE`, `item_tags.item_id` par la clé primaire composite (première colonne). |
 | Le non-chevauchement est réellement garanti (contrainte) ou explicitement laissé à l'applicatif | OK | Garanti par la contrainte d'exclusion `reservations_pas_de_chevauchement` (test 7 refusé). Choix `[)` : un matériel rendu le 12 peut être réemprunté le 12 (test 9 accepté). Une réservation annulée libère le créneau (test 10 accepté). Un contrôle applicatif seul ne suffirait pas : deux requêtes simultanées pourraient toutes deux voir le créneau libre. |
 | Aucun type flottant pour un montant, aucun `TIMESTAMP` sans fuseau | OK | `tarif_jour NUMERIC(8, 2)` ; tous les horodatages en `TIMESTAMPTZ`. |
-
-## Question de l'étape 2 — supprimer un compte
-
-Avec `ON DELETE CASCADE`, supprimer Bob a effacé ses 2 items **et les 3 réservations de la base**,
-dont l'emprunt de la tente par Alice, celui de l'appareil photo par Chloé, et le prêt du vélo
-d'Alice à Bob. **Décision pour GearShare :** supprimer un compte ne doit jamais effacer l'historique
-des autres. La base refuse donc la suppression physique d'un utilisateur qui a du matériel ou des
-emprunts (`ON DELETE RESTRICT`). La suppression de compte côté API sera une **désactivation avec
-anonymisation** (email et nom remplacés), qui conserve les prêts, les emprunts et les avis.

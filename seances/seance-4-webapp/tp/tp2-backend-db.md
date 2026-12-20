@@ -117,9 +117,15 @@ cp .env.example .env
 **Vérifiez votre compréhension** : quel hôte mettez-vous dans `DATABASE_URL`, `db` ou `localhost` ?
 Pourquoi ? Si vous hésitez, relisez le cours de la séance 0 sur le réseau Docker.
 
+> **Réponse :** `db`, le nom du service Compose, résolu par le DNS interne de Docker. Depuis le conteneur backend, `localhost` désignerait le backend lui-même.
+
+
 **Point de contrôle** : dans `get_db`, que se passe-t-il si une route lève une exception après
 avoir ajouté un objet à la session ? L'objet est-il en base ? Notez votre réponse, vous la
 vérifierez à l'étape 4.
+
+> **Réponse :** `get_db` annule la transaction (`rollback`) dès qu'une exception remonte : l'objet n'est pas en base. Vérifié à l'étape 4.
+
 
 ---
 
@@ -282,6 +288,8 @@ exemple un `POST` avec un `owner_id` qui n'existe pas) et vérifiez en base que 
 Quel code HTTP obtenez-vous ? Est-ce le bon ? Si c'est une `500`, demandez-vous quelle couche
 devrait détecter ce cas.
 
+> **Réponse :** `404` (« Utilisateur 999 introuvable »), et rien n'est écrit en base. C'est le bon code : sans contrôle, la clé étrangère levait une `IntegrityError`, donc une `500` ; c'est le service qui doit détecter ce cas.
+
 ![Étape 4 : CRUD items sur PostgreSQL, persistance après redémarrage](./captures/tp2-etape4-items-persistance.png)
 
 
@@ -315,6 +323,8 @@ chargement à utiliser), puis recomptez.
 
 Notez les deux chiffres, avant et après, dans `docs/review-migrations.md` (ou un
 `docs/notes-perf.md`).
+
+> **Réponse :** 22 requêtes pour une page de 21 items appartenant à 21 propriétaires différents (1 pour les items, puis 1 par propriétaire, déclenchée par la sérialisation de `owner` dans `ItemRead`). Avec `selectinload(Item.owner)` : 2 requêtes. Chiffres notés dans `docs/review-migrations.md`.
 
 ![Étape 5 : N+1, 22 requêtes avant, 2 après](./captures/tp2-etape5-n-plus-1.png)
 

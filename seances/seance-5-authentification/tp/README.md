@@ -187,6 +187,15 @@ echo "$TOKEN_ALICE" | python3 -c "import base64, sys; p = sys.stdin.read().split
 7. À quelle date expire votre jeton ? Convertissez `exp` avec `date -r <exp>` (macOS) ou
    `date -d @<exp>` (Linux).
 
+> **Réponses :**
+>
+> 5. `sub` (l'identifiant de l'utilisateur, en chaîne), `iat` et `exp`. Rien qui ne devrait y être : ni email, ni mot de passe, ni rôle.
+> 6. La signature ne cache rien, elle garantit l'intégrité : sans `JWT_SECRET`, impossible de modifier le payload (par exemple le `sub`) sans que le backend refuse le jeton.
+> 7. `exp = 1797787967`, soit le 20/12/2026 à 17:32:47 UTC (18:32:47 à Paris), une heure après `iat`.
+>
+> Durée de vie retenue : 60 minutes. C'est un compromis entre le confort (ne pas se reconnecter sans arrêt) et le risque (un jeton volé reste valable jusqu'à son `exp`, sans révocation possible).
+
+
 Testez enfin un mauvais mot de passe, puis un email inexistant. Les deux devraient renvoyer `401`
 avec **exactement le même message** : comparez les deux réponses.
 
@@ -267,6 +276,8 @@ vérification de propriété **dans le service**, avec l'exception métier « ac
 séance 4, et vérifiez qu'elle sort bien en `403`. Faites de même pour la modification d'un item
 et pour l'annulation d'une réservation, autorisée à l'emprunteur et au propriétaire de l'item.
 
+> **Décision :** `403` plutôt que `404`, car le catalogue de GearShare est public : l'existence d'un item n'est pas une information sensible.
+
 ![Étape 5 : 403 pour Bob sur l'item d'Alice, 403 pour réserver son propre item, annulation](./captures/etape5.png)
 
 
@@ -299,6 +310,9 @@ Puis, dans `tests/conftest.py`, ajoutez :
 - un test du service, sans HTTP, qui vérifie que la suppression de l'item d'un autre lève
   l'exception « accès refusé ».
 
+> **Règle ajoutée à la matrice** (tableau du cours, section 7) : le propriétaire ne peut pas réserver son propre matériel (`403`). L'annulation est permise à l'emprunteur et au propriétaire du matériel.
+
+
 ```bash
 docker compose run --rm backend pytest -v
 ```
@@ -309,6 +323,8 @@ docker compose run --rm backend pytest -v
 **Une expérience pour juger vos tests** : retirez temporairement `CurrentUser` de la route
 `DELETE /items/{id}`, et relancez la suite. Combien de tests échouent ? S'il n'y en a aucun, votre
 suite ne protège pas cette route : complétez-la. Remettez ensuite la protection.
+
+> **Réponse :** 2 tests échouent, `test_supprimer_item_anonyme_401` et `test_supprimer_item_autre_utilisateur_403`, qui reçoivent `204` au lieu de `401` et `403`.
 
 ![Étape 6 : expérience, route modifiée et 2 tests en échec](./captures/etape6-experience-1.png)
 
@@ -386,6 +402,9 @@ Bob, et saisissez `secret` comme clé de signature. Utilisez le jeton obtenu sur
 8. Qui êtes-vous pour l'API ? Que se passerait-il si votre vrai `JWT_SECRET` était commité dans le
    dépôt ?
 
+> **Réponse :** pour l'API, on est Bob. N'importe qui peut fabriquer un jeton au nom de n'importe quel utilisateur, sans connaître de mot de passe. Si le vrai `JWT_SECRET` était commité, toute personne ayant lu le dépôt (ou son historique) pourrait faire de même : il faudrait changer le secret immédiatement, ce qui invalide tous les jetons en cours.
+
+
 Remettez ensuite votre vrai secret, et redémarrez.
 
 ![Étape 8.1 : jeton forgé accepté avec le secret faible, refusé avec le vrai secret](./captures/etape8-1.png)
@@ -453,6 +472,8 @@ git log --all --oneline -- .env
 Si la première commande affiche encore des lignes, expliquez-les en une phrase ; la seconde
 n'affiche normalement rien.
 
+> **Réponse :** les lignes restantes de la première commande ne sont que des noms (paramètres `password` et `token`, classes `OAuth2PasswordBearer` et `TokenRead`, module `secrets`, variable `POSTGRES_PASSWORD` lue dans le `.env`) et les faux mots de passe des tests, aucune valeur de secret ; la seconde n'affiche rien.
+
 ![Étape 9 : aucun .env dans l'historique, le vrai secret n'apparaît dans aucun fichier](./captures/etape9.png)
 
 
@@ -475,6 +496,9 @@ Sur le dépôt Git de votre projet :
 
 - **Rejeter les champs inconnus** : configurez vos schémas de création pour refuser tout champ
   qu'ils ne déclarent pas. Que renvoie alors le test de l'étape 6 qui envoie un `owner_id` ?
+
+  > **Réponse :** nos schémas refusent déjà les champs inconnus (`extra="forbid"`) : le test reçoit `422`, et aucun item n'est créé au nom de Bob.
+
 - **Re-hacher au login** : si le condensat stocké utilise moins d'itérations que la valeur
   actuelle, recalculez-le avec le mot de passe que vous venez de vérifier. Écrivez le test qui le
   prouve.
@@ -487,236 +511,3 @@ Sur le dépôt Git de votre projet :
   stocké en base et révocable. Expliquez ce que cela change en cas de vol de jeton.
 - **La limitation de débit** : 5 tentatives de connexion par minute et par adresse IP. Discutez de
   ses limites derrière un proxy.
-
----
-
-## Mon rendu
-
-Le projet est dans [`gearshare/`](./gearshare) : c'est le GearShare de la séance 4, complété pour
-la séance 5. Tout se lance avec `docker compose up -d --build` depuis ce dossier, après avoir
-copié `.env.example` en `.env` et mis un vrai secret dans `JWT_SECRET`.
-
-### Fichiers ajoutés ou modifiés
-
-| Couche | Fichiers |
-|---|---|
-| Configuration | `backend/requirements.txt` (PyJWT, `pydantic[email]`, `python-multipart`), `.env.example` (`JWT_SECRET` factice, `JWT_EXPIRE_MINUTES`, `TEST_DATABASE_URL`), `docker-compose.yml` (`COOKIE_SECURE` pour le frontend), `app/core/config.py` (`jwt_secret` obligatoire, sans valeur par défaut) |
-| Sécurité | `app/core/security.py` : `hash_password`, `verify_password`, `create_access_token`, `decode_access_token` |
-| Verticale auth | `app/schemas/user.py`, `app/repositories/user.py`, `app/services/auth.py`, `app/routers/auth.py` (`/auth/register`, `/auth/login`, `/auth/me`), exception `EmailDejaUtilise` → `409` |
-| Autorisation | `app/api/deps.py` (`get_current_user`, `CurrentUser`), routers `items` et `reservations`, services `item` et `reservation` (propriété → `AccesRefuse` → `403`), `owner_id` et `borrower_id` retirés des schémas de création |
-| Tests | `tests/conftest.py`, `test_security.py`, `test_auth.py`, `test_autorisations.py`, `test_services.py` |
-| Frontend | `app/auth.py` (lecture du cookie), `api_client.py` (jeton en paramètre), `routers/auth.py` (connexion, inscription, déconnexion), `templates/auth/`, `main.py` (`401` → page de connexion), `base.html`, routers et gabarits existants |
-
-### Matrice d'autorisation
-
-| Action | Route | Anonyme | Propriétaire | Autre utilisateur |
-|---|---|---|---|---|
-| Lister / consulter le matériel | `GET /items`, `GET /items/{id}` | `200` | `200` | `200` |
-| Publier du matériel | `POST /items` | `401` | `201`, propriétaire = jeton | `201`, propriétaire = jeton |
-| Modifier / supprimer un matériel | `PATCH`, `DELETE /items/{id}` | `401` | `200` / `204` | `403` |
-| Qui suis-je | `GET /auth/me` | `401` | `200` | `200` |
-| Réserver un matériel | `POST /reservations` | `401` | `403` (pas son propre matériel) | `201`, emprunteur = jeton |
-| Lister / consulter les réservations | `GET /reservations`, `GET /reservations/{id}` | `401` | `200` | `200` |
-| Annuler une réservation | `PATCH /reservations/{id}` | `401` | `200` (emprunteur ou propriétaire du matériel) | `403` |
-
-Règle ajoutée à celles du TP, tirée du tableau du cours (section 7) : le propriétaire ne peut pas
-réserver son propre matériel. L'annulation est permise à l'emprunteur et au propriétaire du
-matériel. Toutes les vérifications de propriété sont **dans les services** ; le gestionnaire
-d'exceptions de la séance 4 traduit `AccesRefuse` en `403`. Sur `DELETE /items/{id}` d'un item
-inexistant, le `404` passe avant le `403`.
-
-**`403` plutôt que `404`** : le catalogue de GearShare est public, l'existence d'un item n'est pas
-une information sensible. Renvoyer `403` est donc le bon choix ici (cours, section 1).
-
-**Durée de vie du jeton** : 60 minutes (`JWT_EXPIRE_MINUTES=60`). C'est le compromis entre
-confort (l'utilisateur ne se reconnecte pas toutes les 5 minutes) et risque (un jeton volé reste
-utilisable jusqu'à son `exp`, sans moyen de le révoquer). Pour un vrai service, on passerait à un
-jeton d'accès court et un *refresh token* long, stocké en base et révocable.
-
-### Étape 0 — Dépendances et configuration
-
-Le frontend ne reçoit pas `JWT_SECRET`, le backend refuse de démarrer sans lui, et le `.env` est
-ignoré par Git (seul `.env.example` apparaît).
-
-### Étape 1 — Le hachage des mots de passe
-
-Format du condensat : `pbkdf2_sha256$600000$<sel hex>$<condensat hex>`.
-
-1. **Deux hachages du même mot de passe sont différents** parce qu'un nouveau sel aléatoire de
-   16 octets est tiré par `secrets` à chaque appel. Deux utilisateurs au même mot de passe n'ont
-   donc pas le même condensat, et les tables précalculées ne servent à rien.
-2. **`verify_password` retrouve le sel** dans la chaîne stockée elle-même : le condensat est
-   auto-descriptif (algorithme, nombre d'itérations, sel et condensat séparés par `$`). Il relit
-   aussi le nombre d'itérations dans cette chaîne, pas dans la constante.
-3. **Un `hash_password` prend environ 195 ms** sur ma machine. C'est l'objectif : imperceptible
-   pour un utilisateur qui se connecte, mais cela limite un attaquant qui a volé la base à
-   quelques essais par seconde et par cœur, au lieu de milliards.
-4. **Si `verify_password` levait une exception sur le condensat `x`** de l'utilisateur de
-   démonstration, sa tentative de connexion ferait une erreur `500` au lieu d'un `401`. Une erreur
-   différente selon le compte révélerait aussi des informations. Ici, un condensat malformé fait
-   simplement renvoyer `False`.
-
-### Étape 2 — L'inscription
-
-La réponse JSON ne contient ni `password` ni `password_hash` (le schéma de lecture `UserRead` ne
-les déclare pas), et le mot de passe n'apparaît en clair nulle part en base.
-
-### Étape 3 — La connexion et le JWT
-
-5. **Claims du payload** : `sub` (l'identifiant de l'utilisateur, en chaîne), `iat` et `exp`.
-   Rien d'autre : ni email, ni nom, ni rôle, ni mot de passe. Le payload est lisible par
-   n'importe qui, il ne doit contenir aucune donnée sensible.
-6. **La signature ne cache rien, elle garantit l'intégrité** : seul le détenteur de `JWT_SECRET`
-   peut produire une signature valide. Si on modifie un seul caractère du payload (par exemple le
-   `sub`), la signature ne correspond plus et le backend refuse le jeton.
-7. **Expiration** : `exp = 1797787967`, soit le 20/12/2026 à 17:32:47 UTC (18:32:47 à Paris), une
-   heure après `iat`, ce qui correspond bien à `JWT_EXPIRE_MINUTES=60`.
-
-Un mauvais mot de passe et un email inexistant renvoient exactement le même `401`, le même corps
-(`Email ou mot de passe incorrect`) et le même en-tête `WWW-Authenticate: Bearer`.
-
-### Étape 4 — `get_current_user` et les routes protégées
-
-Dans Swagger, le bouton « Authorize » est présent et un cadenas apparaît sur toutes les routes
-protégées, mais pas sur `GET /items`, `GET /items/{id}`, `/auth/register`, `/auth/login` et
-`/health` (captures sous la consigne de l'étape 4).
-
-### Étape 6 — Les tests
-
-`docker compose run --rm backend pytest -v` : **50 tests verts**.
-
-<details>
-<summary>Liste des 50 tests</summary>
-
-```text
-tests/test_auth.py::test_inscription_valide_renvoie_201_sans_mot_de_passe PASSED
-tests/test_auth.py::test_inscription_avec_un_email_deja_pris_renvoie_409 PASSED
-tests/test_auth.py::test_inscription_invalide_renvoie_422[email-invalide] PASSED
-tests/test_auth.py::test_inscription_invalide_renvoie_422[mot-de-passe-4-car] PASSED
-tests/test_auth.py::test_inscription_invalide_renvoie_422[mot-de-passe-200-car] PASSED
-tests/test_auth.py::test_connexion_valide_renvoie_un_jeton PASSED
-tests/test_auth.py::test_echec_de_connexion_meme_401_meme_corps[mauvais-mot-de-passe] PASSED
-tests/test_auth.py::test_echec_de_connexion_meme_401_meme_corps[email-inexistant] PASSED
-tests/test_auth.py::test_le_compte_de_demonstration_au_condensat_x_ne_fait_pas_d_erreur_500 PASSED
-tests/test_auth.py::test_me_renvoie_l_utilisateur_connecte PASSED
-tests/test_auth.py::test_me_renvoie_le_meme_401_quelle_que_soit_la_cause[sans-jeton] PASSED
-tests/test_auth.py::test_me_renvoie_le_meme_401_quelle_que_soit_la_cause[malforme] PASSED
-tests/test_auth.py::test_me_renvoie_le_meme_401_quelle_que_soit_la_cause[expire] PASSED
-tests/test_auth.py::test_me_renvoie_le_meme_401_quelle_que_soit_la_cause[autre-secret] PASSED
-tests/test_auth.py::test_me_renvoie_le_meme_401_quelle_que_soit_la_cause[utilisateur-inexistant] PASSED
-tests/test_autorisations.py::test_liste_items_anonyme PASSED
-tests/test_autorisations.py::test_liste_items_proprietaire PASSED
-tests/test_autorisations.py::test_liste_items_autre_utilisateur PASSED
-tests/test_autorisations.py::test_creer_item_anonyme_401 PASSED
-tests/test_autorisations.py::test_creer_item_alice_lui_appartient PASSED
-tests/test_autorisations.py::test_creer_item_bob_lui_appartient PASSED
-tests/test_autorisations.py::test_owner_id_dans_le_corps_ne_permet_pas_d_agir_au_nom_de_bob PASSED
-tests/test_autorisations.py::test_modifier_item_anonyme_401 PASSED
-tests/test_autorisations.py::test_modifier_item_proprietaire_200 PASSED
-tests/test_autorisations.py::test_modifier_item_autre_utilisateur_403 PASSED
-tests/test_autorisations.py::test_supprimer_item_anonyme_401 PASSED
-tests/test_autorisations.py::test_supprimer_item_proprietaire_204 PASSED
-tests/test_autorisations.py::test_supprimer_item_autre_utilisateur_403 PASSED
-tests/test_autorisations.py::test_me_anonyme_401 PASSED
-tests/test_autorisations.py::test_me_alice PASSED
-tests/test_autorisations.py::test_me_bob PASSED
-tests/test_autorisations.py::test_reserver_anonyme_401 PASSED
-tests/test_autorisations.py::test_reserver_son_propre_item_403 PASSED
-tests/test_autorisations.py::test_reserver_autre_utilisateur_201_emprunteur_du_jeton PASSED
-tests/test_autorisations.py::test_borrower_id_dans_le_corps_est_refuse PASSED
-tests/test_autorisations.py::test_lister_reservations_anonyme_401 PASSED
-tests/test_autorisations.py::test_lister_reservations_proprietaire_200 PASSED
-tests/test_autorisations.py::test_lister_reservations_emprunteur_200 PASSED
-tests/test_autorisations.py::test_annuler_anonyme_401 PASSED
-tests/test_autorisations.py::test_annuler_par_l_emprunteur_200 PASSED
-tests/test_autorisations.py::test_annuler_par_le_proprietaire_de_l_item_200 PASSED
-tests/test_autorisations.py::test_annuler_par_un_autre_utilisateur_403 PASSED
-tests/test_security.py::test_deux_hachages_du_meme_mot_de_passe_sont_differents PASSED
-tests/test_security.py::test_le_bon_mot_de_passe_est_accepte_et_un_mauvais_refuse PASSED
-tests/test_security.py::test_le_condensat_est_auto_descriptif PASSED
-tests/test_security.py::test_un_condensat_malforme_est_refuse_sans_erreur PASSED
-tests/test_security.py::test_un_condensat_produit_avec_un_autre_cout_reste_verifiable PASSED
-tests/test_services.py::test_supprimer_l_item_d_un_autre_leve_acces_refuse PASSED
-tests/test_services.py::test_le_proprietaire_peut_supprimer_son_item PASSED
-tests/test_services.py::test_annuler_la_reservation_d_un_autre_leve_acces_refuse PASSED
-```
-
-</details>
-
-- `client_alice`, `client_bob` et `client_carol` sont **trois instances distinctes** de
-  `TestClient`, chacune avec l'en-tête `Authorization` de son utilisateur. Si elles partageaient
-  la fixture `client`, le dernier en-tête posé écraserait les autres et tous les appels se
-  feraient avec le même jeton.
-- **L'`owner_id` de Bob envoyé dans le corps avec le jeton d'Alice** : nos schémas refusent les
-  champs inconnus (`extra="forbid"`, déjà en place depuis la séance 1). La requête est donc
-  rejetée en **`422`**, et le test vérifie aussi qu'aucun item n'a été créé au nom de Bob.
-  L'identité ne peut venir que du jeton. C'est la réponse à la question « Rejeter les champs
-  inconnus » de « Pour aller plus loin ». Même chose pour `borrower_id` sur une réservation.
-
-**L'expérience** : `CurrentUser` retiré de `DELETE /items/{id}` → **2 tests échouent**
-(`test_supprimer_item_anonyme_401` et `test_supprimer_item_autre_utilisateur_403`, qui reçoivent
-`204`). La suite protège donc bien cette route. Protection remise : 50 tests verts.
-
-### Étape 7 — La connexion côté frontend
-
-Vérifications faites avec deux sessions indépendantes (Alice et Bob, chacune son cookie), puis en
-base (captures sous la consigne de l'étape 7) :
-
-- Le cookie `access_token` est posé avec `HttpOnly`, `SameSite=lax`, `Max-Age=3600` (= `expires_in`)
-  et `Secure` selon `COOKIE_SECURE` (`false` en local). Dans le navigateur, `document.cookie`
-  renvoie `""` : le JavaScript de la page ne peut pas lire le jeton.
-- En cas d'échec, le formulaire est réaffiché avec l'email, jamais le mot de passe.
-- Déconnecté, réserver renvoie vers `/connexion`.
-- `/connexion?suivant=https://example.com` : après connexion, on reste sur le site (`/items`).
-  `suivant` n'est accepté que s'il commence par un seul `/` (ni `//`, ni `https://`).
-- Alice et Bob créent chacun un item dans leur session : chaque item a le bon propriétaire en base.
-- La déconnexion est un bouton dans un formulaire `POST` ; un `GET /deconnexion` renvoie `405`.
-
-Dans le navigateur, déconnecté puis connecté (Bob, arrivé sur la fiche grâce à `suivant`) : voir
-les deux dernières captures de l'étape 7.
-
-### Étape 8 — Exploiter vos propres failles
-
-**8.1. Secret faible.** Avec `JWT_SECRET=secret`, le jeton d'Alice dont le `sub` est remplacé par
-l'identifiant de Bob, re-signé avec la clé `secret` (ce que fait jwt.io, ici avec PyJWT), est
-accepté : `GET /auth/me` répond **Bob**. Avec le vrai secret remis, le même jeton donne `401`.
-
-8. **Pour l'API, on est Bob.** N'importe qui peut fabriquer un jeton au nom de n'importe quel
-   utilisateur, sans connaître aucun mot de passe. Si le vrai `JWT_SECRET` était commité, ce serait
-   pareil pour toute personne ayant lu le dépôt, même plus tard (l'historique Git garde tout) : il
-   faudrait changer le secret immédiatement, ce qui invalide tous les jetons en cours.
-
-**8.2. Jeton expiré.** Avec `JWT_EXPIRE_MINUTES=1`, après 70 secondes, `GET /auth/me` renvoie `401`
-et le frontend renvoie vers la page de connexion en supprimant le cookie. Valeur remise à `60`.
-
-**8.3. Utilisateur supprimé.** L'ancien jeton de Carol, supprimée en base, donne `401` :
-`get_current_user` relit bien l'utilisateur en base.
-
-### Étape 9 — La relecture finale
-
-- [x] `JWT_SECRET` hors du code, 32 octets aléatoires ou plus
-- [x] `.env` absent du dépôt **et de l'historique** Git
-- [x] Le frontend ne reçoit pas `JWT_SECRET`
-- [x] Hachage PBKDF2-HMAC-SHA256, 600 000 itérations, sel tiré par `secrets`
-- [x] Comparaison des condensats en temps constant (`hmac.compare_digest`)
-- [x] `password_hash` absent de tous les schémas de lecture
-- [x] Payload du JWT limité à `sub`, `iat`, `exp`
-- [x] `exp` présent **et** vérifié (`options={"require": ["exp", "iat", "sub"]}`)
-- [x] Liste explicite d'algorithmes au décodage (`algorithms=["HS256"]`)
-- [x] `get_current_user` relit l'utilisateur en base
-- [x] Même `401` quelle que soit la cause, avec `WWW-Authenticate`
-- [x] Toutes les routes d'écriture protégées
-- [x] L'identité vient du jeton, jamais du corps
-- [x] Propriété vérifiée dans le service, `403` renvoyé
-- [x] Message de login identique pour un email inconnu et un mauvais mot de passe
-- [x] Longueur minimale et maximale du mot de passe (12 à 128)
-- [x] Aucun mot de passe dans les logs
-- [x] Jeton passé en paramètre au client d'API, jamais stocké dans l'instance
-- [x] Cookie `HttpOnly`, `SameSite=Lax`, `Secure` configurable
-- [x] Aucune modification par `GET` dans le frontend, déconnexion comprise
-- [x] Paramètre `suivant` limité aux pages du site
-
-La recherche `git grep` affiche encore 85 lignes : ce sont uniquement des **noms** (paramètres
-`password` et `token`, classes `OAuth2PasswordBearer` et `TokenRead`, module `secrets`, variable
-`POSTGRES_PASSWORD` substituée depuis le `.env`) et les **faux mots de passe des tests** ; aucune
-n'est une valeur de secret réelle. `git log --all -- .env` n'affiche rien.

@@ -154,12 +154,16 @@ chacun des cas suivants, et notez le message d'erreur exact et le nom de la cont
 Les cinq doivent échouer. Consignez les noms de contraintes : c'est ce que vous intercepterez en
 Python (séance 4) pour renvoyer un `409` propre au lieu d'un `500`.
 
+> **Contraintes violées :** 1. `users_email_unique` · 2. `items_owner_fk` · 3. `items_tarif_jour_positif` · 4. `reservations_dates_coherentes` · 5. `reservations_statut_valide` (messages exacts en commentaire dans `tp-db/sql/etape2-casser.sql`).
+
 <img width="918" height="301" alt="image" src="https://github.com/user-attachments/assets/78bad68b-139c-4def-9b2c-8f0d8979a23e" />
 
 
 Puis testez la suppression d'un utilisateur : comptez les items de Bob, puis supprimez Bob. La
 base refuse. Lisez attentivement le message : il vous dit pourquoi et nomme la contrainte qui
 bloque. Vérifiez que rien n'a été supprimé, pas même ses items.
+
+> **Réponse :** Bob a 2 items. La suppression est refusée par `reservations_borrower_fk` (Bob est l'emprunteur de la réservation 1) ; rien n'a été supprimé : Bob a toujours ses 2 items et les 3 réservations existent.
 
 <img width="1082" height="356" alt="image" src="https://github.com/user-attachments/assets/5d9a6d3f-8aed-471f-9b79-72f02f7ebbfd" />
 
@@ -170,6 +174,12 @@ avec `ON DELETE CASCADE`. Supprimez à nouveau Bob, recomptez ses items et regar
 la table `reservations`. Pour chaque ligne disparue, notez qui l'a perdue et pourquoi : par quelle
 clé étrangère la cascade est passée.
 
+> **Réponse :** avec `ON DELETE CASCADE`, supprimer Bob efface ses 2 items et les 3 réservations :
+>
+> - réservation 1 (Vélo d'Alice, emprunté par Bob) : perdue par **Alice**, via `reservations_borrower_fk` ;
+> - réservation 2 (Tente de Bob, empruntée par Alice) : perdue par **Alice**, via `items_owner_fk` puis `reservations_item_fk` ;
+> - réservation 3 (Appareil photo de Bob, emprunté par Chloé) : perdue par **Chloé**, via `items_owner_fk` puis `reservations_item_fk`.
+
 <img width="570" height="235" alt="image" src="https://github.com/user-attachments/assets/7f81cba1-e6df-4d41-8bff-94383ce450cc" />
 
 
@@ -177,6 +187,9 @@ clé étrangère la cascade est passée.
 GearShare ? Supprimer un compte doit-il effacer l'historique des prêts que d'autres utilisateurs
 ont faits sur son matériel ? Et ses propres emprunts ? Notez votre décision — c'est un choix de
 conception, pas un détail.
+
+> **Décision :** supprimer un compte ne doit jamais effacer l'historique des autres, ni ses propres emprunts. La base refuse donc la suppression d'un utilisateur qui a du matériel ou des emprunts (`ON DELETE RESTRICT`, appliqué dans `03-schema-v2.sql`) ; côté application, supprimer un compte sera une désactivation avec anonymisation, qui conserve les prêts et les avis.
+
 
 Rechargez ensuite les données (`docker compose down -v && docker compose up -d`).
 
@@ -217,6 +230,17 @@ Ouvrez **deux** sessions `psql` en parallèle (deux terminaux), A et B.
 relisez-le. Sans valider, relisez-le depuis B. Puis annulez dans A et relisez des deux côtés.
 Recommencez en validant au lieu d'annuler. Notez à chaque fois ce que voit B.
 
+> **Réponse :**
+>
+> | Moment | A voit | B voit |
+> |---|---|---|
+> | A a passé le tarif à 99.00, sans valider | 99.00 | 8.50 |
+> | A a fait `ROLLBACK` | 8.50 | 8.50 |
+> | A a repassé le tarif à 99.00, sans valider | 99.00 | 8.50 |
+> | A a fait `COMMIT` | 99.00 | 99.00 |
+>
+> B ne voit une modification qu'après le `COMMIT` de A.
+
 <img width="1614" height="862" alt="image" src="https://github.com/user-attachments/assets/e99d2aa3-2a96-43f3-83d3-1c5984f42cbe" />
 
 
@@ -231,6 +255,8 @@ Vérifiez ensuite : la réservation de novembre existe-t-elle ? Le vélo est-il 
 Notez aussi ce que répond `psql` à la validation, et ce qu'il répond si vous tapez une autre
 commande entre l'erreur et la validation. C'est exactement ce que vous devrez gérer côté
 SQLAlchemy en séance 4.
+
+> **Réponse :** la réservation de novembre n'existe pas et le vélo est toujours disponible : rien n'a été enregistré. Après l'erreur, toute autre commande répond `current transaction is aborted, commands ignored until end of transaction block`, et la validation (`COMMIT`) répond `ROLLBACK`.
 
 <img width="1084" height="488" alt="image" src="https://github.com/user-attachments/assets/0f2450e5-47a7-4770-b33a-d1f4bc16ca31" />
 
@@ -356,33 +382,3 @@ Dans votre dépôt de groupe, un dossier `tp-db/` contenant :
   dans l'application ?
 - Comparez `EXPLAIN ANALYZE` d'une jointure sur `owner_id` avec et sans index sur cette clé
   étrangère, sur les 200 000 lignes générées.
-
----
-
-## Mon rendu
-
-Tout le TP est dans [`tp-db/`](./tp-db/) (voir son [README](./tp-db/README.md) pour le rôle de chaque fichier).
-
-### Étape 2 — Casser la base
-
-Messages et analyse en commentaire dans [`sql/etape2-casser.sql`](./tp-db/sql/etape2-casser.sql) ;
-décision « supprimer un compte » dans [`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
-
-### Étape 3 — Les requêtes
-
-Requêtes et résultats : [`sql/requetes.sql`](./tp-db/sql/requetes.sql). Piège de la requête 2 :
-`ILIKE '%velo%'` ne trouve pas « Vélo » (ILIKE ignore la casse, pas les accents).
-
-### Étape 4 — Transactions
-
-Analyse : [README de tp-db](./tp-db/README.md#étape-4--ce-que-les-transactions-mont-montré).
-
-### Étape 5 — Index
-
-Mesures et explications : [`MESURES.md`](./tp-db/MESURES.md).
-
-### Étape 6 — Schéma v2 et review
-
-Schéma : [`03-schema-v2.sql`](./tp-db/sql/init/03-schema-v2.sql) ; preuves :
-[`tests-contraintes.sql`](./tp-db/sql/tests-contraintes.sql) ; review :
-[`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
