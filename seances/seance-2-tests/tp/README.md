@@ -48,7 +48,8 @@ copiée ici, avec sa suite de tests dans `tests/`.
 
 Résultat dans le conteneur (tests + couverture) :
 
-<img width="1712" height="804" alt="image" src="https://github.com/user-attachments/assets/17ce8d7b-6107-49a9-b57c-8483167e7ad9" />
+<img width="732" height="298" alt="image" src="https://github.com/user-attachments/assets/753ecb6c-6b7d-453b-9430-b05a1c652f5f" />
+
 
 
 ### Étape 6 — Couverture
