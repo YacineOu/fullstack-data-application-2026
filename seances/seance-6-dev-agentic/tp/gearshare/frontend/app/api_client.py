@@ -93,6 +93,10 @@ class ApiClient:
             "GET", "/reservations", token=token, params={"item_id": item_id, "limit": 100}
         )
 
+    def mes_reservations(self, token: str | None) -> list[dict[str, Any]]:
+        # Feature historique : le backend filtre sur l'utilisateur du jeton.
+        return self._send("GET", "/reservations/moi", token=token)
+
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date
     ) -> dict[str, Any]:
