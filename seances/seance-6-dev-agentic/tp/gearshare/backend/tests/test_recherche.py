@@ -40,10 +40,16 @@ def test_ac_01_2_recherche_disponibles_et_texte_combines(
 
 
 def test_ac_01_5_recherche_sans_filtre_liste_limitee_100(
-    client: TestClient, catalogue: dict[str, Item]
+    client: TestClient, db: Session, alice: User
 ) -> None:
-    # Le frontend demande limit=100 : sans filtre, tout le catalogue revient ; au-delà, 422.
-    assert _titres(client.get("/items", params={"limit": 100})) == {"Vélo de ville", "VÉLO de course", "Perceuse"}
+    # Revue : avec plus de 100 objets, la liste demandée par le frontend (limit=100) en renvoie 100.
+    db.add_all(Item(owner_id=alice.id, titre=f"Objet {n}", tarif_jour=Decimal("1")) for n in range(105))
+    db.flush()
+
+    response = client.get("/items", params={"limit": 100})
+
+    assert response.status_code == 200
+    assert len(response.json()) == 100
     assert client.get("/items", params={"limit": 101}).status_code == 422
 
 
