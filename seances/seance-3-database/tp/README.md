@@ -313,3 +313,52 @@ Dans votre dépôt de groupe, un dossier `tp-db/` contenant :
   dans l'application ?
 - Comparez `EXPLAIN ANALYZE` d'une jointure sur `owner_id` avec et sans index sur cette clé
   étrangère, sur les 200 000 lignes générées.
+
+---
+
+## Mon rendu
+
+Tout le TP est dans [`tp-db/`](./tp-db/) (voir son [README](./tp-db/README.md) pour le rôle de chaque fichier).
+
+### Étape 0 — PostgreSQL dans Docker
+
+<!-- capture étape 0 : docker compose ps (healthy) + version + \dt -->
+
+### Étape 1 — Le schéma
+
+<!-- capture étape 1 : \dt + \d items + \d reservations -->
+
+### Étape 2 — Casser la base
+
+Messages et analyse en commentaire dans [`sql/etape2-casser.sql`](./tp-db/sql/etape2-casser.sql) ;
+décision « supprimer un compte » dans [`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
+
+<!-- capture étape 2 : les 5 erreurs + suppression de Bob -->
+
+### Étape 3 — Les requêtes
+
+Requêtes et résultats : [`sql/requetes.sql`](./tp-db/sql/requetes.sql). Piège de la requête 2 :
+`ILIKE '%velo%'` ne trouve pas « Vélo » (ILIKE ignore la casse, pas les accents).
+
+<!-- capture étape 3 : résultats des requêtes -->
+
+### Étape 4 — Transactions
+
+Analyse : [README de tp-db](./tp-db/README.md#étape-4--ce-que-les-transactions-mont-montré).
+
+<!-- capture étape 4 : sessions A et B + atomicité -->
+
+### Étape 5 — Index
+
+Mesures et explications : [`MESURES.md`](./tp-db/MESURES.md).
+
+<!-- capture étape 5 : 5-A, 5-B, 5-C -->
+
+### Étape 6 — Schéma v2 et review
+
+Schéma : [`03-schema-v2.sql`](./tp-db/sql/init/03-schema-v2.sql) ; preuves :
+[`tests-contraintes.sql`](./tp-db/sql/tests-contraintes.sql) ; review :
+[`REVIEW-schema.md`](./tp-db/REVIEW-schema.md).
+
+<!-- capture étape 6 : tests des contraintes -->
+
