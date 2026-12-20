@@ -104,6 +104,13 @@ docker compose run --rm backend pytest tests/test_security.py -v
 4. Que se passerait-il pour l'utilisateur de démonstration de la séance 4, dont le
    `password_hash` vaut `x`, si `verify_password` levait une exception sur ce condensat ?
 
+> **Réponses :**
+>
+> 1. Un nouveau sel aléatoire de 16 octets est tiré à chaque appel : deux utilisateurs qui ont le même mot de passe n'ont donc pas le même condensat.
+> 2. Le sel est dans la chaîne stockée elle-même (`pbkdf2_sha256$600000$<sel>$<condensat>`) ; le nombre d'itérations aussi, c'est pour ça que `verify_password` le relit dans la chaîne.
+> 3. Environ 195 ms. C'est voulu : imperceptible à la connexion, mais ça limite fortement le nombre d'essais par seconde de quelqu'un qui aurait volé la base.
+> 4. Sa connexion ferait une erreur `500` au lieu d'un `401`, et l'erreur différente selon le compte donnerait une information à un attaquant. Avec un condensat malformé, `verify_password` renvoie simplement `False`.
+
 ---
 
 ## Étape 2 — L'inscription

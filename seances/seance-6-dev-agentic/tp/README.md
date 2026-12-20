@@ -67,6 +67,8 @@ Faites ensuite pointer les autres outils vers ce fichier :
 **Vérifiez votre compréhension** (à discuter en binôme) : pourquoi ce fichier doit-il rester
 court ? Qu'est-ce qui, dans votre premier jet, relèverait plutôt d'un skill ?
 
+> **Réponse :** `AGENTS.md` est chargé au début de chaque conversation : chaque ligne consomme du contexte à chaque fois, et un fichier trop long noie les règles importantes. Ce qui ne sert que pour une tâche précise relève d'un skill, par exemple la procédure pour rédiger une fiche feature (questions à poser, template à remplir) ou les étapes détaillées pour écrire une migration.
+
 ---
 
 ## Étape 1 — Le skill `fiche-feature`
@@ -108,6 +110,8 @@ user story a au moins un critère de refus ; les critères ne mentionnent ni rou
 
 **Vérifiez votre compréhension** : relisez votre `description`. Si vous écriviez à l'agent
 « on va ajouter des avis, tu peux m'écrire la spec ? », votre skill serait-il sélectionné ?
+
+> **Réponse :** oui. La description dit quand l'utiliser (« cadrer, spécifier, décrire ou rédiger la PRD d'une feature ») et reprend presque mot pour mot la demande « tu peux m'écrire la spec ? ». À l'étape 3, Copilot a bien suivi le skill : il a posé ses questions avant de rédiger la fiche.
 
 ---
 
@@ -258,6 +262,8 @@ Le test doit passer au rouge. Restaurez.
 
 **Vérifiez votre compréhension** : pourquoi le relecteur travaille-t-il dans une conversation
 neuve, et non dans celle où le code a été écrit ?
+
+> **Réponse :** dans la conversation où le code a été écrit, l'agent hérite de son propre raisonnement et de ses angles morts : il trouve presque toujours que son code est bon. Dans une conversation neuve, le relecteur ne connaît que la fiche, le plan et le diff : il juge le résultat, pas les intentions.
 
 ---
 
