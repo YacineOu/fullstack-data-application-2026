@@ -11,12 +11,13 @@ autre utilisateur.
 | GET /reservations, /reservations/id | Authentifié                                        |
 | PATCH /reservations/{id} (annuler)  | L'emprunteur ou le propriétaire de l'item          |
 | POST /reservations/{id}/cloturer    | Le propriétaire de l'item, réservation active     |
+| POST /reservations/{id}/avis        | L'emprunteur, réservation terminée, un seul avis |
 """
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Item, Reservation, User
+from app.models import Avis, Item, Reservation, User
 
 NOUVEL_ITEM = {"titre": "Perceuse", "tarif_jour": 5}
 CRENEAU = {"date_debut": "2027-10-01", "date_fin": "2027-10-03"}
@@ -246,3 +247,90 @@ def test_ac_01_5_cloturer_reservation_non_active_refuse(
 
     assert client_alice.post(f"/reservations/{reservation_bob.id}/cloturer").status_code == 409
     assert client_alice.get(f"/reservations/{reservation_bob.id}").json()["statut"] == statut
+
+
+# --- Feature avis, étape 3 : POST /reservations/{id}/avis ---------------------------------------
+
+AVIS = {"note": 4, "commentaire": "Vélo en parfait état"}
+
+
+@pytest.fixture
+def reservation_terminee(db: Session, reservation_bob: Reservation) -> Reservation:
+    """Le prêt du vélo d'Alice à Bob, clôturé par Alice."""
+    reservation_bob.statut = "terminee"
+    db.flush()
+    return reservation_bob
+
+
+def _nb_avis(db: Session) -> int:
+    return db.query(Avis).count()
+
+
+def test_ac_02_1_publier_avis_reservation_terminee(
+    client_bob: TestClient, reservation_terminee: Reservation, db: Session
+) -> None:
+    response = client_bob.post(f"/reservations/{reservation_terminee.id}/avis", json=AVIS)
+
+    assert response.status_code == 201
+    corps = response.json()
+    assert corps["note"] == 4
+    assert corps["commentaire"] == "Vélo en parfait état"
+    assert corps["auteur"]["display_name"] == "Bob"  # l'auteur vient du jeton
+    assert _nb_avis(db) == 1
+
+
+def test_ac_02_2_publier_avis_anonyme_refuse(
+    client: TestClient, reservation_terminee: Reservation, db: Session
+) -> None:
+    assert client.post(f"/reservations/{reservation_terminee.id}/avis", json=AVIS).status_code == 401
+    assert _nb_avis(db) == 0
+
+
+def test_ac_02_3_publier_avis_autre_utilisateur_refuse(
+    client_alice: TestClient, client_carol: TestClient, reservation_terminee: Reservation, db: Session
+) -> None:
+    # Ni le prêteur (Alice) ni un tiers (Carol) : seul l'emprunteur laisse un avis.
+    for autre in (client_alice, client_carol):
+        assert autre.post(f"/reservations/{reservation_terminee.id}/avis", json=AVIS).status_code == 403
+    assert _nb_avis(db) == 0
+
+
+@pytest.mark.parametrize("statut", ["active", "annulee"])
+def test_ac_02_4_publier_avis_reservation_active_ou_annulee_refuse(
+    client_bob: TestClient, reservation_bob: Reservation, db: Session, statut: str
+) -> None:
+    reservation_bob.statut = statut
+    db.flush()
+
+    assert client_bob.post(f"/reservations/{reservation_bob.id}/avis", json=AVIS).status_code == 409
+    assert _nb_avis(db) == 0
+
+
+def test_ac_02_5_publier_deuxieme_avis_refuse(
+    client_bob: TestClient, reservation_terminee: Reservation, db: Session
+) -> None:
+    client_bob.post(f"/reservations/{reservation_terminee.id}/avis", json=AVIS)
+
+    response = client_bob.post(
+        f"/reservations/{reservation_terminee.id}/avis", json={"note": 1, "commentaire": "Finalement non"}
+    )
+
+    assert response.status_code == 409
+    assert _nb_avis(db) == 1
+    assert db.query(Avis).one().note == 4  # l'avis initial est inchangé
+
+
+@pytest.mark.parametrize(
+    "corps",
+    [{"note": 0}, {"note": 6}, {"note": 3.5}, {"note": 4, "commentaire": "x" * 1001}, {}],
+    ids=["note-0", "note-6", "note-decimale", "commentaire-trop-long", "sans-note"],
+)
+def test_ac_02_6_note_invalide_ou_commentaire_trop_long_refuse(
+    client_bob: TestClient, reservation_terminee: Reservation, db: Session, corps: dict
+) -> None:
+    assert client_bob.post(f"/reservations/{reservation_terminee.id}/avis", json=corps).status_code == 422
+    assert _nb_avis(db) == 0
+
+
+def test_ac_02_7_publier_avis_reservation_introuvable(client_bob: TestClient) -> None:
+    assert client_bob.post("/reservations/999999/avis", json=AVIS).status_code == 404

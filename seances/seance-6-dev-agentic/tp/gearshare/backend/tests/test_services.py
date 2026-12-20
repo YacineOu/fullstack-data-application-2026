@@ -4,8 +4,11 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AccesRefuse
 from app.models import Item, Reservation, User
+from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
+from app.schemas.avis import AvisCreate
+from app.services.avis import AvisService
 from app.services.item import ItemService
 from app.services.reservation import ReservationService
 
@@ -52,3 +55,15 @@ def test_cloturer_la_reservation_d_un_autre_leve_acces_refuse(
         reservation_service.cloturer(reservation_bob.id, current_user_id=bob.id)
 
     assert reservation_bob.statut == "active"
+
+
+def test_publier_un_avis_sur_le_pret_d_un_autre_leve_acces_refuse(
+    db: Session, reservation_bob: Reservation, alice: User
+) -> None:
+    # Feature avis, étape 3 : même le prêteur ne peut pas noter son propre prêt.
+    reservation_bob.statut = "terminee"
+    db.flush()
+    service = AvisService(AvisRepository(db), ReservationRepository(db))
+
+    with pytest.raises(AccesRefuse):
+        service.publier(reservation_bob.id, AvisCreate(note=5), current_user_id=alice.id)
