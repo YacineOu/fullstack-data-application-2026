@@ -30,3 +30,10 @@ Chaque ligne a été vérifiée en lisant le DDL **et** en exécutant `sql/tests
 | Des index existent sur les clés étrangères | **KO en v1 → corrigé en v2** | PostgreSQL n'indexe pas les FK automatiquement. Ajout de `items_owner_id_idx`, `reservations_item_id_idx`, `reservations_borrower_id_idx`, `item_tags_tag_id_idx`. `avis.reservation_id` est couvert par l'index de son `UNIQUE`, `item_tags.item_id` par la clé primaire composite (première colonne). |
 | Le non-chevauchement est réellement garanti (contrainte) ou explicitement laissé à l'applicatif | OK | Garanti par la contrainte d'exclusion `reservations_pas_de_chevauchement` (test 7 refusé). Choix `[)` : un matériel rendu le 12 peut être réemprunté le 12 (test 9 accepté). Une réservation annulée libère le créneau (test 10 accepté). Un contrôle applicatif seul ne suffirait pas : deux requêtes simultanées pourraient toutes deux voir le créneau libre. |
 | Aucun type flottant pour un montant, aucun `TIMESTAMP` sans fuseau | OK | `tarif_jour NUMERIC(8, 2)` ; tous les horodatages en `TIMESTAMPTZ`. |
+
+## Question de l'étape 2 — supprimer un compte
+
+Supprimer un compte ne doit jamais effacer l'historique des autres utilisateurs, ni ses propres
+emprunts : la base refuse donc la suppression d'un utilisateur qui a du matériel ou des emprunts
+(`ON DELETE RESTRICT`, en v2). Côté application, supprimer un compte sera une désactivation avec
+anonymisation (email et nom remplacés), qui conserve les prêts, les emprunts et les avis.
