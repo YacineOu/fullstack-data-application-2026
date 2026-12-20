@@ -198,6 +198,9 @@ docker compose run --rm backend alembic upgrade head
 Le cycle complet doit passer sans erreur. Si `downgrade` échoue, corrigez la migration maintenant :
 une migration non réversible est un problème que vous traînerez tout le projet.
 
+![Étape 3 : tables, \d items et aller-retour de migration](./captures/tp2-etape3-schema-cycle.png)
+
+
 ### 3bis — Le piège du renommage
 
 Exercice court mais important. Insérez d'abord deux items en base avec `psql` (il vous faudra un
@@ -279,6 +282,9 @@ exemple un `POST` avec un `owner_id` qui n'existe pas) et vérifiez en base que 
 Quel code HTTP obtenez-vous ? Est-ce le bon ? Si c'est une `500`, demandez-vous quelle couche
 devrait détecter ce cas.
 
+![Étape 4 : CRUD items sur PostgreSQL, persistance après redémarrage](./captures/tp2-etape4-items-persistance.png)
+
+
 ---
 
 ## Étape 5 — Débusquer un N+1
@@ -309,6 +315,9 @@ chargement à utiliser), puis recomptez.
 
 Notez les deux chiffres, avant et après, dans `docs/review-migrations.md` (ou un
 `docs/notes-perf.md`).
+
+![Étape 5 : N+1, 22 requêtes avant, 2 après](./captures/tp2-etape5-n-plus-1.png)
+
 
 > N'oubliez pas de remettre `SQL_ECHO=false` avant de rendre : les logs SQL en continu sont
 > inexploitables, et en production ils peuvent contenir des données personnelles.
@@ -373,6 +382,9 @@ docker compose exec db psql -U gearshare -d gearshare -c "SELECT * FROM alembic_
 
 Si vous devez lancer plusieurs commandes dans le bon ordre pour que ça marche, ce n'est pas fini.
 
+![Étapes 0, 1 et 6 : .env ignoré, ordre de démarrage, migration appliquée](./captures/tp2-etapes0-6-demarrage.png)
+
+
 ### 6.4. Le frontend sur la vraie base
 
 Ouvrez le frontend sur `http://localhost:8080` et refaites le parcours du TP 1 : liste, détail,
@@ -397,6 +409,9 @@ l'utilisateur connecté, déduit du jeton par le backend, et ce champ disparaît
 
 Enfin, redémarrez tout (`docker compose restart`) et rechargez la liste : **les items sont toujours
 là**. C'est la différence avec l'étape 6 du TP 1.
+
+![Frontend sur la vraie base : colonne propriétaire](./captures/tp2-frontend-liste-proprietaires.png)
+
 
 Notez dans `docs/review-migrations.md` chaque modification que vous avez dû faire dans
 `frontend/`, et le changement de contrat qui l'a provoquée.
@@ -448,6 +463,9 @@ depuis `http://localhost:8000/docs` ou avec `curl`, et notez le résultat obtenu
 votre plan de tests pour le service : le cours 2 montre comment l'automatiser avec
 `parametrize` sur la base de test.
 
+![Étape 7 : 8 cas de chevauchement et règles du service](./captures/tp2-etape7-chevauchements.png)
+
+
 Contrôlez aussi la migration : si votre modèle `Reservation` a évolué depuis le schéma initial,
 générez une migration, relisez-la et testez son `downgrade()`.
 
@@ -480,6 +498,9 @@ Mais le backend renvoie maintenant `409` pour un créneau déjà pris ou un item
 votre frontend ne savait gérer que le `422` : ajoutez le `409` aux erreurs affichées sur le
 formulaire de réservation (le cours 1 montre comment). Vérifiez dans le navigateur
 qu'une réservation en conflit affiche un message clair, et non une page d'erreur.
+
+![Frontend : conflit de réservation 409 affiché dans le formulaire](./captures/tp2-frontend-conflit-409.png)
+
 
 ---
 

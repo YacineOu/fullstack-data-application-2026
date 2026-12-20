@@ -77,6 +77,9 @@ docker compose exec backend pytest
 L'API répond et **tous vos tests de la séance 2 passent sans modification**. Si un test casse, le
 déplacement a changé quelque chose : corrigez avant d'aller plus loin. Committez.
 
+![Étape 0 : services lancés et 71 tests verts](./captures/tp1-etape0-tests.png)
+
+
 ---
 
 ## Étape 1 — Le squelette du frontend
@@ -174,6 +177,9 @@ temporairement `http://backend:8000` par `http://localhost:8000`, relancez
 (`docker compose up -d`) et rejouez la commande. Vous obtenez une `ApiError` `503`, parce que dans
 le conteneur du frontend, `localhost` désigne le frontend lui-même. Remettez `backend`.
 
+![Étapes 1 à 3 : style, client d API, expérience localhost, 404](./captures/tp1-etapes1-3-client-api.png)
+
+
 ---
 
 ## Étape 3 — La page « liste du matériel »
@@ -195,6 +201,11 @@ titre, description, tarif, statut, et un lien de retour vers la liste.
 4. créez depuis `/docs` un item dont le titre est `<b>Test XSS</b>` : la liste doit afficher les
    balises telles quelles, en texte, et non un titre en gras. Si le titre apparaît en gras,
    l'échappement automatique est désactivé quelque part : trouvez où.
+
+![Liste des objets, titre XSS échappé](./captures/tp1-e3-liste-xss.png)
+
+![Page 404](./captures/tp1-e3-404.png)
+
 
 ---
 
@@ -249,6 +260,13 @@ transmettrez au backend comme une absence de description.
    champs préremplis ;
 4. même chose avec un titre de deux caractères.
 
+![Objet créé](./captures/tp1-e4-creation.png)
+
+![Erreur 422 sur le tarif](./captures/tp1-e4-erreur-tarif.png)
+
+![Erreur 422 sur le titre](./captures/tp1-e4-erreur-titre.png)
+
+
 Le point 3 est la démonstration de la section 1.1 du cours 1 : la validation du navigateur est du
 confort. Retirez-la, et c'est le backend qui protège les données.
 
@@ -298,6 +316,15 @@ antérieure à la date de début (message d'erreur lisible), annulez, puis tente
 la même réservation en renvoyant le formulaire (bouton Précédent du navigateur) : vous devez voir
 le message « déjà annulée », pas une page d'erreur.
 
+![Réservation créée](./captures/tp1-e5-reservation.png)
+
+![Erreur sur les dates](./captures/tp1-e5-dates-invalides.png)
+
+![Réservation annulée](./captures/tp1-e5-annulation.png)
+
+![Réservation déjà annulée](./captures/tp1-e5-deja-annulee.png)
+
+
 ---
 
 ## Étape 6 — Observer les limites
@@ -309,6 +336,11 @@ Deux expériences, qui préparent la suite :
    stack trace. Relancez-le : `docker compose start backend`.
 2. **Revenez sur la liste.** Vos items ont disparu : le stockage du backend est en mémoire, et il
    a été vidé au redémarrage. Le frontend, lui, n'a rien perdu, puisqu'il ne stocke rien.
+
+![Backend arrêté : page 503](./captures/tp1-e6-backend-arrete.png)
+
+![Liste vide après redémarrage du backend](./captures/tp1-e6-liste-vide.png)
+
 
 C'est précisément ce que règle le TP 2 : vous branchez le backend sur PostgreSQL, et vous
 vérifierez que **le frontend continue de fonctionner sans modification**, tant que le contrat de

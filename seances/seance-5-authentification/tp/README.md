@@ -63,6 +63,9 @@ docker compose exec frontend env | grep -i jwt     # aucune ligne attendue
 git status                                          # le .env ne doit PAS apparaître
 ```
 
+![Étape 0 : frontend sans secret, backend qui refuse de démarrer sans JWT_SECRET, .env ignoré](./captures/etape0.png)
+
+
 ---
 
 ## Étape 1 — Le hachage des mots de passe
@@ -88,6 +91,9 @@ HTTP. Il peut par exemple montrer que :
 ```bash
 docker compose run --rm backend pytest tests/test_security.py -v
 ```
+
+![Étape 1 : 5 tests de test_security.py verts, deux condensats différents, 195 ms](./captures/etape1.png)
+
 
 **Vérifiez votre compréhension** (inutile de rédiger les réponses ; prenez le temps d'en discuter en binôme) :
 
@@ -140,6 +146,9 @@ Normalement, le mot de passe n'apparaît nulle part en clair, et la réponse JSO
 
 Créez de la même façon un second compte, `bob@esiee.fr` : vous en aurez besoin à l'étape 5.
 
+![Étape 2 : 201, 409, trois 422, et la table users avec les condensats](./captures/etape2.png)
+
+
 ---
 
 ## Étape 3 — La connexion et le JWT
@@ -180,6 +189,9 @@ echo "$TOKEN_ALICE" | python3 -c "import base64, sys; p = sys.stdin.read().split
 
 Testez enfin un mauvais mot de passe, puis un email inexistant. Les deux devraient renvoyer `401`
 avec **exactement le même message** : comparez les deux réponses.
+
+![Étape 3 : jeton, payload lu sans clé, même 401 pour mauvais mot de passe et email inexistant](./captures/etape3.png)
+
 
 ---
 
@@ -231,6 +243,13 @@ docker compose exec db psql -U gearshare -d gearshare -c "SELECT id, titre, owne
 Le dernier item devrait appartenir à Alice. Vérifiez aussi dans Swagger : le bouton « Authorize »
 permet de se connecter, et un cadenas apparaît sur les routes protégées.
 
+![Étape 4 : 401 sans jeton et avec un jeton bidon, 201 avec le jeton d'Alice, item à Alice en base](./captures/etape4.png)
+
+![Étape 4 : Swagger, cadenas sur les routes protégées (auth et items)](./captures/etape4-swagger-1.png)
+
+![Étape 4 : Swagger, cadenas sur toutes les routes /reservations](./captures/etape4-swagger-2.png)
+
+
 ---
 
 ## Étape 5 — La propriété et le `403`
@@ -247,6 +266,9 @@ Si vous obtenez `204`, c'est une faille, et c'est tout à fait normal à ce stad
 vérification de propriété **dans le service**, avec l'exception métier « accès refusé » de la
 séance 4, et vérifiez qu'elle sort bien en `403`. Faites de même pour la modification d'un item
 et pour l'annulation d'une réservation, autorisée à l'emprunteur et au propriétaire de l'item.
+
+![Étape 5 : 403 pour Bob sur l'item d'Alice, 403 pour réserver son propre item, annulation](./captures/etape5.png)
+
 
 ---
 
@@ -281,9 +303,17 @@ Puis, dans `tests/conftest.py`, ajoutez :
 docker compose run --rm backend pytest -v
 ```
 
+![Étape 6 : 50 passed](./captures/etape6-tests.png)
+
+
 **Une expérience pour juger vos tests** : retirez temporairement `CurrentUser` de la route
 `DELETE /items/{id}`, et relancez la suite. Combien de tests échouent ? S'il n'y en a aucun, votre
 suite ne protège pas cette route : complétez-la. Remettez ensuite la protection.
+
+![Étape 6 : expérience, route modifiée et 2 tests en échec](./captures/etape6-experience-1.png)
+
+![Étape 6 : expérience, 2 failed puis protection remise et 50 passed](./captures/etape6-experience-2.png)
+
 
 ---
 
@@ -329,6 +359,13 @@ docker compose exec db psql -U gearshare -d gearshare -c "SELECT id, titre, owne
 Si les deux items appartiennent à la même personne, le jeton est partagé entre les utilisateurs
 quelque part dans votre frontend.
 
+![Étape 7 : cookie HttpOnly SameSite=lax, réservation déconnecté, suivant externe refusé, deux sessions, déconnexion en POST](./captures/etape7.png)
+
+![Étape 7 : fiche déconnectée, « Se connecter » et invitation à se connecter](./captures/etape7-deconnecte.png)
+
+![Étape 7 : fiche connectée, « Se déconnecter » et réservations visibles](./captures/etape7-connecte.png)
+
+
 ---
 
 ## Étape 8 — Exploiter vos propres failles
@@ -351,11 +388,17 @@ Bob, et saisissez `secret` comme clé de signature. Utilisez le jeton obtenu sur
 
 Remettez ensuite votre vrai secret, et redémarrez.
 
+![Étape 8.1 : jeton forgé accepté avec le secret faible, refusé avec le vrai secret](./captures/etape8-1.png)
+
+
 ### 8.2. Le jeton expiré
 
 Mettez `JWT_EXPIRE_MINUTES=1`, redémarrez, connectez-vous dans le navigateur, attendez un peu plus
 d'une minute, puis rechargez une page qui demande d'être connecté. Vous devriez revenir sur la page
 de connexion, et `GET /auth/me` avec ce jeton devrait renvoyer `401`. Remettez `60`.
+
+![Étape 8.2 : 401 après expiration, retour à la page de connexion](./captures/etape8-2.png)
+
 
 ### 8.3. L'utilisateur supprimé
 
@@ -368,6 +411,9 @@ docker compose exec db psql -U gearshare -d gearshare -c "DELETE FROM users WHER
 
 Rappelez `GET /auth/me` avec son ancien jeton. Attendu : `401`. Si vous obtenez `200` ou `500`,
 votre `get_current_user` ne relit pas correctement l'utilisateur en base.
+
+![Étape 8.3 : 401 avec le jeton d'un utilisateur supprimé](./captures/etape8-3.png)
+
 
 ---
 
@@ -406,6 +452,9 @@ git log --all --oneline -- .env
 
 Si la première commande affiche encore des lignes, expliquez-les en une phrase ; la seconde
 n'affiche normalement rien.
+
+![Étape 9 : aucun .env dans l'historique, le vrai secret n'apparaît dans aucun fichier](./captures/etape9.png)
+
 
 ---
 
@@ -489,13 +538,9 @@ jeton d'accès court et un *refresh token* long, stocké en base et révocable.
 Le frontend ne reçoit pas `JWT_SECRET`, le backend refuse de démarrer sans lui, et le `.env` est
 ignoré par Git (seul `.env.example` apparaît).
 
-![Étape 0 : frontend sans secret, backend qui refuse de démarrer sans JWT_SECRET, .env ignoré](./captures/etape0.png)
-
 ### Étape 1 — Le hachage des mots de passe
 
 Format du condensat : `pbkdf2_sha256$600000$<sel hex>$<condensat hex>`.
-
-![Étape 1 : 5 tests de test_security.py verts, deux condensats différents, 195 ms](./captures/etape1.png)
 
 1. **Deux hachages du même mot de passe sont différents** parce qu'un nouveau sel aléatoire de
    16 octets est tiré par `secrets` à chaque appel. Deux utilisateurs au même mot de passe n'ont
@@ -513,14 +558,10 @@ Format du condensat : `pbkdf2_sha256$600000$<sel hex>$<condensat hex>`.
 
 ### Étape 2 — L'inscription
 
-![Étape 2 : 201, 409, trois 422, et la table users avec les condensats](./captures/etape2.png)
-
 La réponse JSON ne contient ni `password` ni `password_hash` (le schéma de lecture `UserRead` ne
 les déclare pas), et le mot de passe n'apparaît en clair nulle part en base.
 
 ### Étape 3 — La connexion et le JWT
-
-![Étape 3 : jeton, payload lu sans clé, même 401 pour mauvais mot de passe et email inexistant](./captures/etape3.png)
 
 5. **Claims du payload** : `sub` (l'identifiant de l'utilisateur, en chaîne), `iat` et `exp`.
    Rien d'autre : ni email, ni nom, ni rôle, ni mot de passe. Le payload est lisible par
@@ -536,25 +577,13 @@ Un mauvais mot de passe et un email inexistant renvoient exactement le même `40
 
 ### Étape 4 — `get_current_user` et les routes protégées
 
-![Étape 4 : 401 sans jeton et avec un jeton bidon, 201 avec le jeton d'Alice, item à Alice en base](./captures/etape4.png)
-
 Dans Swagger, le bouton « Authorize » est présent et un cadenas apparaît sur toutes les routes
 protégées, mais pas sur `GET /items`, `GET /items/{id}`, `/auth/register`, `/auth/login` et
-`/health` :
-
-![Étape 4 : Swagger, cadenas sur les routes protégées (auth et items)](./captures/etape4-swagger-1.png)
-
-![Étape 4 : Swagger, cadenas sur toutes les routes /reservations](./captures/etape4-swagger-2.png)
-
-### Étape 5 — La propriété et le `403`
-
-![Étape 5 : 403 pour Bob sur l'item d'Alice, 403 pour réserver son propre item, annulation](./captures/etape5.png)
+`/health` (captures sous la consigne de l'étape 4).
 
 ### Étape 6 — Les tests
 
 `docker compose run --rm backend pytest -v` : **50 tests verts**.
-
-![Étape 6 : 50 passed](./captures/etape6-tests.png)
 
 <details>
 <summary>Liste des 50 tests</summary>
@@ -628,16 +657,10 @@ tests/test_services.py::test_annuler_la_reservation_d_un_autre_leve_acces_refuse
 (`test_supprimer_item_anonyme_401` et `test_supprimer_item_autre_utilisateur_403`, qui reçoivent
 `204`). La suite protège donc bien cette route. Protection remise : 50 tests verts.
 
-![Étape 6 : expérience, route modifiée et 2 tests en échec](./captures/etape6-experience-1.png)
-
-![Étape 6 : expérience, 2 failed puis protection remise et 50 passed](./captures/etape6-experience-2.png)
-
 ### Étape 7 — La connexion côté frontend
 
 Vérifications faites avec deux sessions indépendantes (Alice et Bob, chacune son cookie), puis en
-base :
-
-![Étape 7 : cookie HttpOnly SameSite=lax, réservation déconnecté, suivant externe refusé, deux sessions, déconnexion en POST](./captures/etape7.png)
+base (captures sous la consigne de l'étape 7) :
 
 - Le cookie `access_token` est posé avec `HttpOnly`, `SameSite=lax`, `Max-Age=3600` (= `expires_in`)
   et `Secure` selon `COOKIE_SECURE` (`false` en local). Dans le navigateur, `document.cookie`
@@ -649,19 +672,14 @@ base :
 - Alice et Bob créent chacun un item dans leur session : chaque item a le bon propriétaire en base.
 - La déconnexion est un bouton dans un formulaire `POST` ; un `GET /deconnexion` renvoie `405`.
 
-Dans le navigateur, déconnecté puis connecté (Bob, arrivé sur la fiche grâce à `suivant`) :
-
-![Étape 7 : fiche déconnectée, « Se connecter » et invitation à se connecter](./captures/etape7-deconnecte.png)
-
-![Étape 7 : fiche connectée, « Se déconnecter » et réservations visibles](./captures/etape7-connecte.png)
+Dans le navigateur, déconnecté puis connecté (Bob, arrivé sur la fiche grâce à `suivant`) : voir
+les deux dernières captures de l'étape 7.
 
 ### Étape 8 — Exploiter vos propres failles
 
 **8.1. Secret faible.** Avec `JWT_SECRET=secret`, le jeton d'Alice dont le `sub` est remplacé par
 l'identifiant de Bob, re-signé avec la clé `secret` (ce que fait jwt.io, ici avec PyJWT), est
 accepté : `GET /auth/me` répond **Bob**. Avec le vrai secret remis, le même jeton donne `401`.
-
-![Étape 8.1 : jeton forgé accepté avec le secret faible, refusé avec le vrai secret](./captures/etape8-1.png)
 
 8. **Pour l'API, on est Bob.** N'importe qui peut fabriquer un jeton au nom de n'importe quel
    utilisateur, sans connaître aucun mot de passe. Si le vrai `JWT_SECRET` était commité, ce serait
@@ -671,12 +689,8 @@ accepté : `GET /auth/me` répond **Bob**. Avec le vrai secret remis, le même j
 **8.2. Jeton expiré.** Avec `JWT_EXPIRE_MINUTES=1`, après 70 secondes, `GET /auth/me` renvoie `401`
 et le frontend renvoie vers la page de connexion en supprimant le cookie. Valeur remise à `60`.
 
-![Étape 8.2 : 401 après expiration, retour à la page de connexion](./captures/etape8-2.png)
-
 **8.3. Utilisateur supprimé.** L'ancien jeton de Carol, supprimée en base, donne `401` :
 `get_current_user` relit bien l'utilisateur en base.
-
-![Étape 8.3 : 401 avec le jeton d'un utilisateur supprimé](./captures/etape8-3.png)
 
 ### Étape 9 — La relecture finale
 
@@ -701,8 +715,6 @@ et le frontend renvoie vers la page de connexion en supprimant le cookie. Valeur
 - [x] Cookie `HttpOnly`, `SameSite=Lax`, `Secure` configurable
 - [x] Aucune modification par `GET` dans le frontend, déconnexion comprise
 - [x] Paramètre `suivant` limité aux pages du site
-
-![Étape 9 : aucun .env dans l'historique, le vrai secret n'apparaît dans aucun fichier](./captures/etape9.png)
 
 La recherche `git grep` affiche encore 85 lignes : ce sont uniquement des **noms** (paramètres
 `password` et `token`, classes `OAuth2PasswordBearer` et `TokenRead`, module `secrets`, variable
