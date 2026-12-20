@@ -1,16 +1,20 @@
 from app.core.exceptions import AccesRefuse, ConflitMetier, RessourceIntrouvable
 from app.models.avis import Avis
 from app.repositories.avis import AvisRepository
+from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
-from app.schemas.avis import AvisCreate
+from app.schemas.avis import AvisCreate, ReputationRead
 
 
 class AvisService:
     """Feature avis : toutes les règles de publication des avis vivent ici."""
 
-    def __init__(self, avis: AvisRepository, reservations: ReservationRepository) -> None:
+    def __init__(
+        self, avis: AvisRepository, reservations: ReservationRepository, items: ItemRepository
+    ) -> None:
         self.avis = avis
         self.reservations = reservations
+        self.items = items
 
     def publier(self, reservation_id: int, data: AvisCreate, *, current_user_id: int) -> Avis:
         reservation = self.reservations.get(reservation_id)
@@ -31,3 +35,8 @@ class AvisService:
             )
         )
 
+    def reputation(self, item_id: int) -> ReputationRead:
+        if self.items.get(item_id) is None:
+            raise RessourceIntrouvable(f"Item {item_id} introuvable")
+        moyenne, nombre = self.avis.stats_by_item(item_id)
+        return ReputationRead(moyenne=moyenne, nombre=nombre, avis=self.avis.find_by_item(item_id))

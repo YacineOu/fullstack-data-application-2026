@@ -63,7 +63,7 @@ def test_publier_un_avis_sur_le_pret_d_un_autre_leve_acces_refuse(
     # Feature avis, étape 3 : même le prêteur ne peut pas noter son propre prêt.
     reservation_bob.statut = "terminee"
     db.flush()
-    service = AvisService(AvisRepository(db), ReservationRepository(db))
+    service = AvisService(AvisRepository(db), ReservationRepository(db), ItemRepository(db))
 
     with pytest.raises(AccesRefuse):
         service.publier(reservation_bob.id, AvisCreate(note=5), current_user_id=alice.id)

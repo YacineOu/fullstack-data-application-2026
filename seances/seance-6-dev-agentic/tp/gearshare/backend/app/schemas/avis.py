@@ -24,3 +24,11 @@ class AvisRead(BaseModel):
     commentaire: str | None
     created_at: datetime
     auteur: UserSummary  # nom affiché de l'auteur, jamais son email
+
+
+class ReputationRead(BaseModel):
+    """Réputation publique d'une annonce, calculée à la consultation (décision de la fiche)."""
+
+    moyenne: float | None  # None tant qu'il n'y a aucun avis
+    nombre: int
+    avis: list[AvisRead]

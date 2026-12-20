@@ -12,7 +12,10 @@ autre utilisateur.
 | PATCH /reservations/{id} (annuler)  | L'emprunteur ou le propriétaire de l'item          |
 | POST /reservations/{id}/cloturer    | Le propriétaire de l'item, réservation active     |
 | POST /reservations/{id}/avis        | L'emprunteur, réservation terminée, un seul avis |
+| GET /items/{id}/reputation          | Tout le monde                                      |
 """
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -334,3 +337,44 @@ def test_ac_02_6_note_invalide_ou_commentaire_trop_long_refuse(
 
 def test_ac_02_7_publier_avis_reservation_introuvable(client_bob: TestClient) -> None:
     assert client_bob.post("/reservations/999999/avis", json=AVIS).status_code == 404
+
+
+# --- Feature avis, étape 4 : GET /items/{id}/reputation (publique) ------------------------------
+
+
+def test_ac_03_1_consulter_reputation_avec_avis(
+    client: TestClient, db: Session, item_velo: Item, reservation_terminee: Reservation, carol: User
+) -> None:
+    autre_pret = Reservation(
+        item_id=item_velo.id, borrower_id=carol.id,
+        date_debut=date(2027, 10, 1), date_fin=date(2027, 10, 3), statut="terminee",
+    )
+    db.add(autre_pret)
+    db.flush()
+    db.add_all([
+        Avis(reservation_id=reservation_terminee.id, auteur_id=reservation_terminee.borrower_id,
+             note=4, commentaire="Vélo en parfait état"),
+        Avis(reservation_id=autre_pret.id, auteur_id=carol.id, note=5),
+    ])
+    db.flush()
+
+    response = client.get(f"/items/{item_velo.id}/reputation")  # sans jeton : publique
+
+    assert response.status_code == 200
+    corps = response.json()
+    assert corps["moyenne"] == 4.5
+    assert corps["nombre"] == 2
+    assert {(a["note"], a["auteur"]["display_name"]) for a in corps["avis"]} == {(4, "Bob"), (5, "Carol")}
+    assert all("created_at" in a and "commentaire" in a for a in corps["avis"])
+    assert all("email" not in a["auteur"] for a in corps["avis"])
+
+
+def test_ac_03_2_consulter_reputation_sans_avis(client: TestClient, item_velo: Item) -> None:
+    response = client.get(f"/items/{item_velo.id}/reputation")
+
+    assert response.status_code == 200
+    assert response.json() == {"moyenne": None, "nombre": 0, "avis": []}
+
+
+def test_ac_03_3_consulter_reputation_annonce_introuvable(client: TestClient) -> None:
+    assert client.get("/items/999999/reputation").status_code == 404
