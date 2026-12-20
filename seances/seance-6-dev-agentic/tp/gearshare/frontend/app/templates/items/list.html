@@ -7,6 +7,13 @@
 
 <p><a href="/items/new">Proposer un objet</a></p>
 
+<form method="get" action="/items" class="recherche">
+  <label for="q">Rechercher un objet</label>
+  <input type="search" id="q" name="q" value="{{ recherche.q }}" placeholder="ex. vélo, perceuse">
+  <label><input type="checkbox" name="disponible" value="true" {% if recherche.disponible %}checked{% endif %}> Disponibles seulement</label>
+  <button type="submit">Rechercher</button>
+</form>
+
 {% if items %}
   <table>
     <thead>
@@ -23,6 +30,9 @@
       {% endfor %}
     </tbody>
   </table>
+{% elif recherche.q or recherche.disponible %}
+  <p>Aucun objet ne correspond à votre recherche.</p>
+  <p><a href="/items">Voir tous les objets</a></p>
 {% else %}
   <p>Aucun objet pour le moment.</p>
 {% endif %}
