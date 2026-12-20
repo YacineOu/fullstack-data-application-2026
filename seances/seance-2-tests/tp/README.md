@@ -25,8 +25,7 @@ copiée ici, avec sa suite de tests dans `tests/`.
 ### Étape 0 — pytest dans le conteneur
 
 - `requirements.txt` : `pytest`, `pytest-cov`, `httpx` ; `pytest.ini` : `pythonpath = .`, `testpaths = tests`.
-- `Dockerfile` copie `tests/` et `pytest.ini` ; `docker-compose.yml` les monte en volume (plus un
-  nom de projet `gearshare-seance2` pour ne pas écraser le conteneur de la séance 1).
+- `Dockerfile` copie `tests/` et `pytest.ini` ; `docker-compose.yml` les monte en volume.
 - Commande : `docker compose run --rm api pytest --cov=app --cov-report=term-missing`
 
 ### Étape 1 — Isoler l'état : plus de compteur global, fixtures

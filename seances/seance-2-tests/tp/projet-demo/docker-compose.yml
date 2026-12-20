@@ -1,5 +1,3 @@
-name: gearshare-seance2
-
 services:
   api:
     build: .
