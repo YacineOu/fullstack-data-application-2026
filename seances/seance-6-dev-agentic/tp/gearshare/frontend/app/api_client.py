@@ -72,6 +72,9 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
+    def me(self, token: str | None) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
+
     # --- items -------------------------------------------------------------
 
     def list_items(self, limit: int = 100) -> list[dict[str, Any]]:
@@ -107,6 +110,25 @@ class ApiClient:
         return self._send(
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": statut}
         )
+
+    # --- avis (feature avis) -----------------------------------------------
+
+    def cloturer_reservation(self, token: str | None, reservation_id: int) -> dict[str, Any]:
+        return self._send("POST", f"/reservations/{reservation_id}/cloturer", token=token)
+
+    def publier_avis(
+        self, token: str | None, reservation_id: int, note: str, commentaire: str | None
+    ) -> dict[str, Any]:
+        # note transmise telle quelle : c'est le backend qui valide (entier de 1 à 5).
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
+        )
+
+    def get_reputation(self, item_id: int) -> dict[str, Any]:
+        return self._send("GET", f"/items/{item_id}/reputation")
 
 
 api_client = ApiClient(base_url=os.environ["API_BASE_URL"])

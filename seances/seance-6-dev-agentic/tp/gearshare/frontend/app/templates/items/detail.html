@@ -18,11 +18,38 @@
 {% if statut_page.get("annulation") == "deja" %}
   <p class="alerte alerte-erreur">Cette réservation est déjà annulée.</p>
 {% endif %}
+{% if statut_page.get("cloture") == "ok" %}
+  <p class="alerte alerte-succes">Le prêt est clôturé : l'emprunteur peut maintenant laisser un avis.</p>
+{% endif %}
+{% if statut_page.get("cloture") == "deja" %}
+  <p class="alerte alerte-erreur">Ce prêt n'est plus actif : il ne peut pas être clôturé.</p>
+{% endif %}
+{% if statut_page.get("avis") == "ok" %}
+  <p class="alerte alerte-succes">Merci, votre avis est publié.</p>
+{% endif %}
+{% if statut_page.get("avis") == "refuse" %}
+  <p class="alerte alerte-erreur">Avis refusé : un avis a déjà été laissé pour ce prêt, ou le prêt n'est pas terminé.</p>
+{% endif %}
 
 <p>{{ item.description or "Pas de description." }}</p>
 <p><strong>Propriétaire :</strong> {{ item.owner.display_name }}</p>
 <p><strong>Tarif :</strong> {{ item.tarif_jour }} € / jour</p>
 <p><strong>Statut :</strong> {{ "Disponible" if item.disponible else "Indisponible" }}</p>
+
+<h2>Avis</h2>
+{% if reputation.nombre %}
+  <p><strong>{{ reputation.moyenne }} / 5</strong> ({{ reputation.nombre }} avis)</p>
+  <ul>
+    {% for avis in reputation.avis %}
+      <li>
+        <strong>{{ avis.note }} / 5</strong> — {{ avis.auteur.display_name }}, le {{ avis.created_at[:10] }}
+        {% if avis.commentaire %}<br>{{ avis.commentaire }}{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Réputation indisponible : ce matériel n'a pas encore reçu d'avis.</p>
+{% endif %}
 
 <h2>Réservations</h2>
 {% if reservations is none %}
@@ -44,6 +71,31 @@
                 <input type="hidden" name="statut" value="annulee">
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit">Annuler</button>
+              </form>
+            {% endif %}
+            {# Affichage seulement : c'est le backend qui vérifie le propriétaire et l'emprunteur. #}
+            {% if moi and reservation.statut == "active" and item.owner.id == moi.id %}
+              <form method="post" action="/reservations/{{ reservation.id }}/cloturer" class="form-inline">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <button type="submit">Clôturer le prêt</button>
+              </form>
+            {% endif %}
+            {% if moi and reservation.statut == "terminee" and reservation.borrower_id == moi.id
+                  and reservation.id not in deja_notees %}
+              {% if erreurs_avis.get(reservation.id) %}
+                <div class="alerte alerte-erreur">
+                  <ul>
+                    {% for message in erreurs_avis[reservation.id] %}<li>{{ message }}</li>{% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+              <form method="post" action="/reservations/{{ reservation.id }}/avis">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <label for="note-{{ reservation.id }}">Note (1 à 5)</label>
+                <input type="number" id="note-{{ reservation.id }}" name="note" min="1" max="5" step="1" required>
+                <label for="commentaire-{{ reservation.id }}">Commentaire (facultatif)</label>
+                <textarea id="commentaire-{{ reservation.id }}" name="commentaire" maxlength="1000"></textarea>
+                <button type="submit">Laisser un avis</button>
               </form>
             {% endif %}
           </td>

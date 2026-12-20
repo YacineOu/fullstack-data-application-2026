@@ -55,3 +55,45 @@ def changer_statut(
             raise
         return RedirectResponse(f"/items/{item_id}?annulation=deja", status_code=303)
     return RedirectResponse(f"/items/{item_id}?annulation=ok", status_code=303)
+
+
+# --- Feature avis -------------------------------------------------------------
+
+
+@router.post("/reservations/{reservation_id}/cloturer")
+def cloturer(reservation_id: int, token: Token, item_id: Annotated[int, Form()]) -> Response:
+    # Le frontend ne vérifie pas qui est le propriétaire : il transmet, le backend décide.
+    try:
+        api_client.cloturer_reservation(token, reservation_id)
+    except ApiError as exc:
+        if exc.status_code != 409:
+            raise  # 401, 403, 404... : le gestionnaire global s'en charge
+        return RedirectResponse(f"/items/{item_id}?cloture=deja", status_code=303)
+    return RedirectResponse(f"/items/{item_id}?cloture=ok", status_code=303)
+
+
+@router.post("/reservations/{reservation_id}/avis")
+def publier_avis(
+    request: Request,
+    reservation_id: int,
+    token: Token,
+    item_id: Annotated[int, Form()],
+    note: Annotated[str, Form()],
+    commentaire: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        api_client.publier_avis(token, reservation_id, note, commentaire or None)
+    except ApiError as exc:
+        # 409 : prêt non terminé ou avis déjà laissé ; 422 : note ou commentaire invalide.
+        if exc.status_code == 409:
+            return RedirectResponse(f"/items/{item_id}?avis=refuse", status_code=303)
+        if exc.status_code != 422:
+            raise
+        return render_detail(
+            request,
+            item_id,
+            token,
+            erreurs_avis={reservation_id: exc.messages()},
+            status_code=exc.status_code,
+        )
+    return RedirectResponse(f"/items/{item_id}?avis=ok", status_code=303)

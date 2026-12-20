@@ -58,15 +58,29 @@ def render_detail(
     *,
     erreurs: list[str] | None = None,
     saisie: dict | None = None,
+    erreurs_avis: dict | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
     item = api_client.get_item(item_id)
+    reputation = api_client.get_reputation(item_id)  # publique, même sans jeton
     # Les réservations ne sont visibles qu'aux utilisateurs connectés (l'API exige un jeton).
     reservations = api_client.list_reservations(token, item_id) if token else None
+    # Qui est connecté : sert seulement à choisir quels boutons afficher. Le backend décide.
+    moi = api_client.me(token) if token else None
+    deja_notees = {avis["reservation_id"] for avis in reputation["avis"]}
     return templates.TemplateResponse(
         request,
         "items/detail.html",
-        {"item": item, "reservations": reservations, "erreurs": erreurs or [], "saisie": saisie or {}},
+        {
+            "item": item,
+            "reservations": reservations,
+            "reputation": reputation,
+            "moi": moi,
+            "deja_notees": deja_notees,
+            "erreurs": erreurs or [],
+            "saisie": saisie or {},
+            "erreurs_avis": erreurs_avis or {},
+        },
         status_code=status_code,
     )
 
