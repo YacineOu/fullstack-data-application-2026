@@ -1,0 +1,201 @@
+"""Étapes 4 à 6 : la matrice d'autorisation. Chaque ligne, trois tests : anonyme, propriétaire,
+autre utilisateur.
+
+| Action                              | Qui a le droit                                     |
+|-------------------------------------|----------------------------------------------------|
+| GET /items, GET /items/{id}         | Tout le monde                                      |
+| POST /items                         | Authentifié ; propriétaire = l'utilisateur du jeton |
+| PATCH, DELETE /items/{id}           | Le propriétaire                                    |
+| GET /auth/me                        | Authentifié                                        |
+| POST /reservations                  | Authentifié, sauf le propriétaire de l'item (ajouté) |
+| GET /reservations, /reservations/id | Authentifié                                        |
+| PATCH /reservations/{id} (annuler)  | L'emprunteur ou le propriétaire de l'item          |
+"""
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.models import Item, Reservation, User
+
+NOUVEL_ITEM = {"titre": "Perceuse", "tarif_jour": 5}
+CRENEAU = {"date_debut": "2027-10-01", "date_fin": "2027-10-03"}
+
+
+# --- GET /items et GET /items/{id} : publics --------------------------------------------------
+
+def test_liste_items_anonyme(client: TestClient, item_velo: Item) -> None:
+    assert client.get("/items").status_code == 200
+    assert client.get(f"/items/{item_velo.id}").status_code == 200
+
+
+def test_liste_items_proprietaire(client_alice: TestClient, item_velo: Item) -> None:
+    assert client_alice.get(f"/items/{item_velo.id}").status_code == 200
+
+
+def test_liste_items_autre_utilisateur(client_bob: TestClient, item_velo: Item) -> None:
+    assert client_bob.get(f"/items/{item_velo.id}").status_code == 200
+
+
+# --- POST /items ------------------------------------------------------------------------------
+
+def test_creer_item_anonyme_401(client: TestClient) -> None:
+    response = client.post("/items", json=NOUVEL_ITEM)
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_creer_item_alice_lui_appartient(client_alice: TestClient, alice: User) -> None:
+    response = client_alice.post("/items", json=NOUVEL_ITEM)
+
+    assert response.status_code == 201
+    assert response.json()["owner"]["id"] == alice.id
+
+
+def test_creer_item_bob_lui_appartient(client_bob: TestClient, bob: User) -> None:
+    response = client_bob.post("/items", json=NOUVEL_ITEM)
+
+    assert response.status_code == 201
+    assert response.json()["owner"]["id"] == bob.id
+
+
+def test_owner_id_dans_le_corps_ne_permet_pas_d_agir_au_nom_de_bob(
+    client_alice: TestClient, db: Session, bob: User
+) -> None:
+    # L'identité vient du jeton, jamais du corps. Nos schémas refusent les champs inconnus
+    # (extra="forbid", depuis la séance 1) : le champ owner_id est rejeté (422) et aucun item
+    # n'est créé au nom de Bob.
+    response = client_alice.post("/items", json=NOUVEL_ITEM | {"owner_id": bob.id})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "owner_id"]
+    assert db.query(Item).filter(Item.owner_id == bob.id).count() == 0
+
+
+# --- PATCH /items/{id} -------------------------------------------------------------------------
+
+def test_modifier_item_anonyme_401(client: TestClient, item_velo: Item) -> None:
+    assert client.patch(f"/items/{item_velo.id}", json={"tarif_jour": 9}).status_code == 401
+
+
+def test_modifier_item_proprietaire_200(client_alice: TestClient, item_velo: Item) -> None:
+    response = client_alice.patch(f"/items/{item_velo.id}", json={"tarif_jour": 9})
+
+    assert response.status_code == 200
+    assert response.json()["tarif_jour"] == "9.00"
+
+
+def test_modifier_item_autre_utilisateur_403(client_bob: TestClient, item_velo: Item) -> None:
+    assert client_bob.patch(f"/items/{item_velo.id}", json={"tarif_jour": 1}).status_code == 403
+
+
+# --- DELETE /items/{id} ------------------------------------------------------------------------
+
+def test_supprimer_item_anonyme_401(client: TestClient, item_velo: Item) -> None:
+    assert client.delete(f"/items/{item_velo.id}").status_code == 401
+
+
+def test_supprimer_item_proprietaire_204(client_alice: TestClient, item_velo: Item) -> None:
+    assert client_alice.delete(f"/items/{item_velo.id}").status_code == 204
+    assert client_alice.get(f"/items/{item_velo.id}").status_code == 404
+
+
+def test_supprimer_item_autre_utilisateur_403(client_bob: TestClient, item_velo: Item) -> None:
+    assert client_bob.delete(f"/items/{item_velo.id}").status_code == 403
+    assert client_bob.get(f"/items/{item_velo.id}").status_code == 200  # toujours là
+
+
+# --- GET /auth/me ------------------------------------------------------------------------------
+
+def test_me_anonyme_401(client: TestClient) -> None:
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_me_alice(client_alice: TestClient, alice: User) -> None:
+    assert client_alice.get("/auth/me").json()["id"] == alice.id
+
+
+def test_me_bob(client_bob: TestClient, bob: User) -> None:
+    assert client_bob.get("/auth/me").json()["id"] == bob.id
+
+
+# --- POST /reservations ------------------------------------------------------------------------
+
+def test_reserver_anonyme_401(client: TestClient, item_velo: Item) -> None:
+    assert client.post("/reservations", json={"item_id": item_velo.id} | CRENEAU).status_code == 401
+
+
+def test_reserver_son_propre_item_403(client_alice: TestClient, item_velo: Item) -> None:
+    response = client_alice.post("/reservations", json={"item_id": item_velo.id} | CRENEAU)
+
+    assert response.status_code == 403
+
+
+def test_reserver_autre_utilisateur_201_emprunteur_du_jeton(
+    client_bob: TestClient, item_velo: Item, bob: User
+) -> None:
+    response = client_bob.post("/reservations", json={"item_id": item_velo.id} | CRENEAU)
+
+    assert response.status_code == 201
+    assert response.json()["borrower_id"] == bob.id
+
+
+def test_borrower_id_dans_le_corps_est_refuse(
+    client_bob: TestClient, item_velo: Item, alice: User
+) -> None:
+    response = client_bob.post(
+        "/reservations", json={"item_id": item_velo.id, "borrower_id": alice.id} | CRENEAU
+    )
+
+    assert response.status_code == 422
+
+
+# --- GET /reservations et GET /reservations/{id} -------------------------------------------------
+
+def test_lister_reservations_anonyme_401(client: TestClient, reservation_bob: Reservation) -> None:
+    assert client.get("/reservations").status_code == 401
+    assert client.get(f"/reservations/{reservation_bob.id}").status_code == 401
+
+
+def test_lister_reservations_proprietaire_200(
+    client_alice: TestClient, reservation_bob: Reservation
+) -> None:
+    assert client_alice.get("/reservations").status_code == 200
+    assert client_alice.get(f"/reservations/{reservation_bob.id}").status_code == 200
+
+
+def test_lister_reservations_emprunteur_200(
+    client_bob: TestClient, reservation_bob: Reservation
+) -> None:
+    assert client_bob.get("/reservations").status_code == 200
+    assert client_bob.get(f"/reservations/{reservation_bob.id}").status_code == 200
+
+
+# --- PATCH /reservations/{id} : annuler ----------------------------------------------------------
+
+ANNULER = {"statut": "annulee"}
+
+
+def test_annuler_anonyme_401(client: TestClient, reservation_bob: Reservation) -> None:
+    assert client.patch(f"/reservations/{reservation_bob.id}", json=ANNULER).status_code == 401
+
+
+def test_annuler_par_l_emprunteur_200(client_bob: TestClient, reservation_bob: Reservation) -> None:
+    response = client_bob.patch(f"/reservations/{reservation_bob.id}", json=ANNULER)
+
+    assert response.status_code == 200
+    assert response.json()["statut"] == "annulee"
+
+
+def test_annuler_par_le_proprietaire_de_l_item_200(
+    client_alice: TestClient, reservation_bob: Reservation
+) -> None:
+    assert client_alice.patch(f"/reservations/{reservation_bob.id}", json=ANNULER).status_code == 200
+
+
+def test_annuler_par_un_autre_utilisateur_403(
+    client_carol: TestClient, reservation_bob: Reservation
+) -> None:
+    response = client_carol.patch(f"/reservations/{reservation_bob.id}", json=ANNULER)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Vous ne pouvez pas annuler cette réservation"
